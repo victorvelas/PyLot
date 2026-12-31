@@ -65,6 +65,23 @@ Jira is the source of truth for task scope and acceptance criteria. No Jira inte
 
 **Definition of done**: acceptance criteria verified, correct project touched, architecture/JSON integrity preserved, no tests weakened/removed, docs updated if behavior changed, diffs reviewed, limitations reported.
 
+## Frontend Guidelines
+
+- Use Vue 3 with Composition API.
+- Use Tailwind CSS for styling and layout.
+- Avoid inline styles.
+- Prefer reusable components over duplicated markup.
+- Follow the visual specifications defined in `design.md`.
+- Do not introduce additional CSS frameworks.
+
+## Design Guidelines
+
+- Before implementing or modifying any UI component, read and follow the specifications defined in `design.md`.
+- Maintain visual consistency across all application screens.
+- Do not introduce new colors, typography, spacing values or component styles without a valid reason.
+- If a design decision is not covered by `design.md`, follow the existing design patterns before introducing a new one.
+- If a new design decision is necessary, update `design.md` accordingly.
+
 ## Restrictions
 
 - Never introduce a database or redesign the Tauri/VitePress separation.
