@@ -30,7 +30,16 @@ There is **no** test suite, linter, formatter config, or CI workflow in either p
 ## Architecture boundaries
 
 - **Documentation (`docs/`, `.vitepress/`)**: no application runtime logic, no Tauri/Rust imports. `srcDir` is `docs/`; nav/sidebar live in `.vitepress/config.mts`; custom theme extends `DefaultTheme` in `.vitepress/theme/index.ts` with CSS variables in `style.css`. `.vitepress/cache/` is generated — never edit or commit it. The existing `markdown-examples.md`, `api-examples.md`, and placeholder hero/features are VitePress template content, not product specs.
-- **Application (`tauri-pylot/`)**: Vue frontend in `src/`, Rust backend in `src-tauri/src/`. Frontend calls native via `invoke()` from `@tauri-apps/api/core` (currently only `greet` in `src-tauri/src/lib.rs`). Native code is registered in `lib.rs`'s `tauri::generate_handler!`; sample commands must be typed. App is still the near-default Tauri template — do not assume unbuilt features exist.
+- **Application (`tauri-pylot/`)**: Vue frontend in `src/`, Rust backend in `src-tauri/src/`. Frontend calls native via typed `invoke()` wrappers in `src/services/` (`@tauri-apps/api/core`); keep command names/args typed end-to-end.
+  - Rust is organized by responsibility under `tauri-pylot/src-tauri/src/` (snake_case modules/files):
+    - `main.rs`: thin wrapper only.
+    - `lib.rs`: module wiring and Tauri builder/`tauri::generate_handler!` registration.
+    - `commands/`: Tauri `#[tauri::command]` handlers (thin; validate/translate boundary concerns, delegate to services/utilities). Example: `commands/projects_commands.rs`.
+    - `services/`: business/application logic (query/filter/sort rules, orchestration). Example: `services/projects_service.rs`.
+    - `utilities/`: reusable helpers (JSON/file/path helpers, generic pagination over a collection, etc.). Example: `utilities/pagination_utilities.rs` exposes `paginate<T>(items, page, page_size)`.
+    - `models/`: serde models/DTOs/enums shared by commands/services. Example: `models/project.rs`.
+    - `tests/`: Rust tests wired from `lib.rs` with `#[cfg(test)] mod tests;` (use `src-tauri/tests/` for integration tests when needed).
+  - New Rust features should follow this structure instead of growing a single mixed module; keep commands thin and put reusable logic in services/utilities.
 - Do not mix build pipelines or dependency trees between the two projects. Change only the project the task targets.
 
 ## JSON persistence constraint (architectural)
