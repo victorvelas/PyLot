@@ -1,7 +1,7 @@
 ## Summary
 <!-- Briefly describe what this PR does and why. -->
 
-Closes (Ticket code)[]
+Closes: Ticket-code
 
 ## Changes
 - 
