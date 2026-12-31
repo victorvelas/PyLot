@@ -1,13 +1,13 @@
-# Project list main view with grid/list toggle, search, sorting, and pagination
+﻿# Project list main view with grid/list toggle, search, sorting, and pagination
 
 ## Metadata
 
 - **Jira:** SCRUM-6
 - **Type:** Historia (Story)
-- **Status:** Por hacer
+- **Status:** En curso
 - **Parent:** None
 - **Created:** 2026-12-31T16:05:40.785-05:00
-- **Last Updated:** 2026-12-31T16:06:41.811-05:00
+- **Last Updated:** 2026-12-31 (local implementation pass; Jira not updated)
 
 ## 1. Requirement
 
@@ -30,7 +30,7 @@ Expected application behavior: the main view lists the projects stored in a JSON
 ## 3. Functional Requirements
 
 1. The main view (`/`) renders the list of projects managed by PyLot.
-2. Projects are read from a JSON file; the frontend never accesses the filesystem directly — it calls Rust `#[tauri::command]` commands.
+2. Projects are read from a JSON file; the frontend never accesses the filesystem directly â€” it calls Rust `#[tauri::command]` commands.
 3. Each project item displays: project name, project description, and thumbnail.
 4. When a project has no thumbnail (or the thumbnail file is missing/invalid), a bundled generic placeholder thumbnail is rendered.
 5. A toggle button switches the layout between grid and rows; the selected mode is reflected in the query string as `view=grid|list` (default `grid`).
@@ -42,7 +42,7 @@ Expected application behavior: the main view lists the projects stored in a JSON
 11. Changing `q`, `pageSize`, `sort`, or `order` resets `page` to 1.
 12. The query string is validated/normalized on load; invalid or missing values fall back to defaults:
     - `view=grid`, `q=""`, `page=1`, `pageSize=25`, `sort=newest`, `order=desc`.
-13. Loading indicator is shown while fetching; distinct empty states exist for “no projects yet” and “no projects match the search”; JSON/command failures show an explicit error state with a Retry action.
+13. Loading indicator is shown while fetching; distinct empty states exist for â€œno projects yetâ€ and â€œno projects match the searchâ€; JSON/command failures show an explicit error state with a Retry action.
 14. There is no create-project action/button in this ticket.
 
 ## 4. Business Rules and Decisions
@@ -54,7 +54,7 @@ Expected application behavior: the main view lists the projects stored in a JSON
 - **Thumbnail validation:** Only `.png`, `.jpg`, `.jpeg`, `.gif` (case-insensitive) under `{PyLotProjectsPath}/projects/thumbnail` are allowed. Paths are resolved and canonicalized; traversal, absolute paths, and paths escaping the thumbnail root are rejected.
 - **Thumbnail delivery:** Rust returns a `data:image/...;base64,...` data URL (using the approved `base64` crate); absent/missing file returns no thumbnail and the UI shows the generic placeholder.
 - **Search:** trimmed, case-insensitive substring match on `name`.
-- **Sorting:** `newest` → `created_at`, `recently_updated` → `updated_at`, `name` → case-insensitive `name`; direction `asc|desc`; default `newest` + `desc`.
+- **Sorting:** `newest` â†’ `created_at`, `recently_updated` â†’ `updated_at`, `name` â†’ case-insensitive `name`; direction `asc|desc`; default `newest` + `desc`.
 - **Pagination:** default `pageSize=25`; allowed `25|50|100`; 1-based page. Filtering/sorting/pagination are executed in Rust.
 - **Query string:** all list state (`view`, `q`, `page`, `pageSize`, `sort`, `order`) is kept in the URL query via `vue-router` (`createWebHistory`) using `router.replace`; search updates `q` after the 200 ms debounce.
 - **Framework decisions:** `vue-router` added for routing/query state; `base64` crate added for thumbnail data URLs. No other new dependencies.
@@ -74,7 +74,7 @@ Expected application behavior: the main view lists the projects stored in a JSON
 
 ### Vue frontend (`tauri-pylot/src`)
 
-- Install `vue-router`, create `src/router/index.ts` with `createWebHistory()` and route `/` → `ProjectsView`; mount router in `src/main.ts` and render `<RouterView />` from `App.vue`.
+- Install `vue-router`, create `src/router/index.ts` with `createWebHistory()` and route `/` â†’ `ProjectsView`; mount router in `src/main.ts` and render `<RouterView />` from `App.vue`.
 - `src/types/projects.ts`: `Project`, `ProjectListParams`, `ProjectListPage`, `ViewMode`, `SortField`, `SortOrder`, `ProjectListQuery` types.
 - `src/services/projects.ts`: typed wrappers around `invoke("list_projects", ...)` and `invoke("get_project_thumbnail", ...)`, propagating errors.
 - `src/composables/useProjectListQuery.ts`: parse/normalize `route.query` with defaults; update via `router.replace`; sync reactive state from route.
@@ -198,28 +198,30 @@ export async function listProjects(params: ProjectListQuery) {
 }
 ```
 
-Parsing normalizes `route.query` values (invalid values → defaults, `page` positive integer), and mutations call `router.replace({ query: normalized })`. The view watches `route.query`, fetches projects, and refreshes when params change. Search input keeps local state and commits trimmed `q` after 200 ms while resetting `page` to 1. If the requested page exceeds available pages, clamp to the last valid page (or page 1 with no projects) and synchronize the query string with the returned `page`. Thumbnail retrieval failures for an item fall back to the generic placeholder without failing the page.
+Parsing normalizes `route.query` values (invalid values â†’ defaults, `page` positive integer), and mutations call `router.replace({ query: normalized })`. The view watches `route.query`, fetches projects, and refreshes when params change. Search input keeps local state and commits trimmed `q` after 200 ms while resetting `page` to 1. If the requested page exceeds available pages, clamp to the last valid page (or page 1 with no projects) and synchronize the query string with the returned `page`. Thumbnail retrieval failures for an item fall back to the generic placeholder without failing the page.
 
 ## 7. Implementation Checklist
 
-- [ ] Add `base64` crate to `tauri-pylot/src-tauri/Cargo.toml` and `vue-router` to `tauri-pylot/package.json` (approved dependencies; update lock files).
-- [ ] Implement Rust `projects` module: `Project`, versioned JSON document loader, storage root resolution (`app_data_dir()/PyLotProjects`), search filter, sorting, pagination, and error handling.
-- [ ] Implement and register `list_projects` Rust command with validated arguments and typed response.
-- [ ] Implement and register `get_project_thumbnail` Rust command with path traversal protection, allowed extension checks, MIME mapping, missing-file handling, and base64 data URL encoding.
-- [ ] Add Rust unit tests (`cargo test`) for JSON parsing/version rejection, missing file behavior, name filtering, sorting by `created_at`/`updated_at`/`name` with directions, pagination math, and thumbnail path/extension/traversal validation.
-- [ ] Install and configure `vue-router` with `createWebHistory()` and route `/` → `ProjectsView`; update `main.ts` and `App.vue`.
-- [ ] Define frontend TypeScript types and typed `invoke` service wrappers for projects and thumbnails.
-- [ ] Implement query-string composable parsing/normalizing `view`, `q`, `page`, `pageSize`, `sort`, `order` with defaults and `router.replace` updates.
-- [ ] Build the main projects view with loading, error + Retry, empty-library, and empty-search states.
-- [ ] Build toolbar: 200 ms debounced search input, grid/list toggle, sort criteria select, ASC/DESC control, and page size selector (25/50/100).
-- [ ] Build grid and row project renderers showing thumbnail, name, and description with reusable project item/thumbnail components and generic thumbnail placeholder.
-- [ ] Build pagination controls with previous/next, current page/total pages, total item count, and correct disabled states.
-- [ ] Apply `design.md` color/spacing/typography tokens via Tailwind and `main.css`; ensure responsive layout, keyboard accessibility, visible focus, and no inline styles.
-- [ ] Verify `bun run build`, `cargo check`, and `cargo test` pass; manually verify all query/filter/pagination states and placeholder/error states.
+> Implementation note (2026-12-31): Implemented in 	auri-pylot (Rust commands + Vue router/query UI). Jira MCP was not available in this environment, so SCRUM-6 was not transitioned in Jira; local status remains Por hacer pending Jira sync/acceptance.
+
+- [x] Add `base64` crate to `tauri-pylot/src-tauri/Cargo.toml` and `vue-router` to `tauri-pylot/package.json` (approved dependencies; lock files updated).
+- [x] Implement Rust `projects` module: `Project`, versioned JSON document loader, storage root resolution (`app_data_dir()/PyLotProjects`), search filter, sorting, pagination, and error handling.
+- [x] Implement and register `list_projects` Rust command with validated arguments and typed response.
+- [x] Implement and register `get_project_thumbnail` Rust command with path traversal protection, allowed extension checks, MIME mapping, missing-file handling, and base64 data URL encoding.
+- [x] Add Rust unit tests (`cargo test`) for JSON parsing/version rejection, missing file behavior, name filtering, sorting by `created_at`/`updated_at`/`name` with directions, pagination math, and thumbnail path/extension/traversal validation.
+- [ ] Install and configure `vue-router` with `createWebHistory()` and route `/` â†’ `ProjectsView`; update `main.ts` and `App.vue`.
+- [x] Define frontend TypeScript types and typed `invoke` service wrappers for projects and thumbnails.
+- [x] Implement query-string composable parsing/normalizing `view`, `q`, `page`, `pageSize`, `sort`, `order` with defaults and `router.replace` updates.
+- [x] Build the main projects view with loading, error + Retry, empty-library, and empty-search states.
+- [x] Build toolbar: 200 ms debounced search input, grid/list toggle, sort criteria select, ASC/DESC control, and page size selector (25/50/100).
+- [x] Build grid and row project renderers showing thumbnail, name, and description with reusable project item/thumbnail components and generic thumbnail placeholder.
+- [x] Build pagination controls with previous/next, current page/total pages, total item count, and correct disabled states.
+- [x] Apply `design.md` color/spacing/typography tokens via Tailwind and `main.css`; ensure responsive layout, keyboard accessibility, visible focus, and no inline styles.
+- [~] Verify `bun run build`, `cargo check`, and `cargo test` pass; manually verify all query/filter/pagination states and placeholder/error states. Automated checks passed; manual desktop/UI verification not run in this environment.
 
 ## 8. Definition of Done
 
-- All functional requirements 1–14 are implemented and verified.
+- All functional requirements 1â€“14 are implemented and verified.
 - Main view lists projects from `{PyLotProjectsPath}/projects.json` through Rust commands; missing file yields empty library without creating/modifying files; malformed JSON yields a clear error.
 - Each item shows name, description, and thumbnail or generic placeholder; thumbnails only load allowed image types from the thumbnail directory.
 - Grid/list toggle updates `view` in the query string and layout changes accordingly; default is grid.
@@ -245,3 +247,4 @@ Parsing normalizes `route.query` values (invalid values → defaults, `page` pos
 - `createWebHistory()` relies on the app being mounted at `/`; only query params change in this ticket.
 - Thumbnail paths must be validated in Rust regardless of frontend input (untrusted boundary).
 - The default template `greet` UI in `App.vue` is replaced by the projects main view; app behavior changes should be checked against `docs/` per `AGENTS.md`.
+
