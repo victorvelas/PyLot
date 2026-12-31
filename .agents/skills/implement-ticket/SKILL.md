@@ -1,1092 +1,1151 @@
+
 ---
 name: implement-ticket
 description: >
   Implement Jira issues by analyzing their requirements, project specifications,
   architecture, and existing codebase. Plan and execute implementation,
-  maintain Jira and local documentation, write appropriate tests, and
-  verify that the implementation follows project conventions and software
-  engineering best practices.
+  manage Git branches, maintain Jira and local documentation, write appropriate
+  tests, and verify that the implementation follows project conventions and
+  software engineering best practices.
 ---
 
 # Implement Ticket
 
 ## 1. Purpose
 
-The purpose of this skill is to implement software requirements documented in Jira issues.
+This skill is responsible for implementing software requirements associated
+with an existing Jira issue.
 
-This skill acts as a software developer responsible for understanding, planning, implementing, testing, and documenting the changes required by a Jira ticket.
+It must analyze the issue, understand the project context, validate its
+requirements, identify potential conflicts, prepare the appropriate Git branch,
+implement the requested functionality, execute relevant tests, and maintain
+Jira and project documentation.
 
-It must use all relevant sources of information, including:
+The skill must work as an engineering agent, not merely as a code generator.
 
-- Jira issue descriptions and comments.
-- Local Markdown specifications in `.specs/requirements/`.
-- Project architecture documentation.
-- Project design and coding guidelines.
-- Existing technical documentation.
-- Source code and existing implementations.
-- Related Jira issues and their specifications.
+Its responsibilities include:
 
-The objective is not simply to make the requested functionality work.
-
-The implementation must also maintain code quality, scalability, maintainability, performance, consistency, and compatibility with the existing project.
+- Understanding the Jira issue and its acceptance criteria.
+- Reviewing project architecture, specifications, and existing code.
+- Identifying missing information, inconsistencies, and technical risks.
+- Requesting approval before changing established business rules or important
+  technical decisions.
+- Preparing and switching to the appropriate Git branch.
+- Implementing the approved requirements.
+- Maintaining automated tests and project documentation.
+- Synchronizing Jira with local specifications.
+- Reporting implementation results accurately.
 
 ## 2. Input
 
-The skill receives a Jira issue key as its primary parameter.
+The skill receives a Jira issue key as its primary input.
 
 Example:
 
 `implement-ticket PYLOT-101`
 
-The issue key identifies the requirement to implement.
+The issue key must be used to retrieve the corresponding Jira issue through
+the configured Jira MCP integration.
 
-If the user does not provide a valid issue key, request clarification.
+If the issue key is missing or invalid, ask the user to provide a valid one.
 
-Do not assume which issue should be implemented based on previous conversations unless the target is unambiguous.
+Do not assume that an issue exists or invent its requirements.
 
-## 3. General principles
+## 3. General Principles
 
-The skill MUST follow these principles:
+The following principles are mandatory throughout the implementation process.
 
-1. Understand the complete requirement before modifying source code.
-2. Treat Jira and local specifications as important sources of truth.
-3. Inspect the existing project before deciding how to implement a feature.
-4. Follow documented architecture, design decisions, coding standards, and development conventions.
-5. Prefer simple, maintainable, and scalable solutions.
-6. Avoid unnecessary abstractions, dependencies, complexity, and duplicated code.
-7. Preserve existing functionality unless the ticket explicitly requires changing it or the user approves a change.
-8. Never silently change approved business rules, functional requirements, or significant architectural decisions.
-9. Allow previously approved decisions to evolve when the user explicitly approves the proposed changes.
-10. Implement appropriate automated tests.
-11. Keep Jira and local specifications synchronized with the actual implementation.
-12. Update relevant project documentation when the implementation changes documented behavior.
-13. Never claim that an implementation has been verified when the corresponding verification has not been performed.
+### 3.1. Do not make assumptions
 
-The skill must prioritize correctness, maintainability, and consistency over implementation speed.
+Never invent:
 
-## 4. Context discovery
+- Business rules.
+- Functional requirements.
+- Expected application behavior.
+- Architectural decisions.
+- API contracts.
+- Data structures.
+- Dependencies.
+- Acceptance criteria.
 
-Before implementing anything, inspect the project context.
+When relevant information is missing, investigate the project context first.
 
-### 4.1 Project instructions
+If the information cannot be established from existing documentation or code,
+ask the user.
 
-Search for and read relevant project instructions, including:
+### 3.2. Preserve project consistency
+
+The implementation must respect the existing project's:
+
+- Architecture.
+- Technology stack.
+- Coding conventions.
+- Naming conventions.
+- Folder structure.
+- Design system.
+- Error-handling strategy.
+- Security requirements.
+- Testing conventions.
+
+Do not introduce a new pattern or dependency when an existing project
+convention already solves the problem appropriately.
+
+### 3.3. Maintain traceability
+
+Every implementation change must be traceable to the corresponding Jira issue.
+
+Avoid introducing unrelated improvements or modifying unrelated functionality
+under the scope of the current issue.
+
+If an additional change is necessary, explain its relationship to the issue
+and obtain approval when it changes scope.
+
+## 4. Context Discovery
+
+Before implementing anything, gather the context required to understand
+the project and the Jira issue.
+
+### 4.1. Project instructions
+
+Inspect the available project instructions, including:
 
 - `AGENTS.md`.
-- `CLAUDE.md`, if applicable.
-- `README.md`.
+- Relevant nested `AGENTS.md` files.
+- Existing `README.md` files.
+- Project-specific development instructions.
+- Relevant agent or tool configuration files.
+
+Follow all applicable instructions.
+
+### 4.2. Project documentation
+
+Inspect relevant documentation, including:
+
 - Architecture documentation.
-- Design documentation.
-- Coding standards.
-- Testing guidelines.
-- Existing development conventions.
-
-Follow the instructions relevant to the files and modules being modified.
-
-If multiple instruction files exist, respect their scope and hierarchy.
-
-Do not introduce a new convention when the project already has an established one.
-
-### 4.2 Project documentation
-
-Inspect relevant documentation systems, such as:
-
-- VitePress.
-- Docusaurus.
-- Markdown documentation.
+- Design specifications.
+- Technical decisions.
 - API documentation.
-- Architecture diagrams.
-- Technical specifications.
-- Database documentation.
+- Development guides.
+- Database or persistence documentation.
+- Existing feature specifications.
+- Relevant documentation pages.
 
-Identify documentation that may need to change as a consequence of the implementation.
+For this project, the local requirement specifications are stored in:
 
-### 4.3 Existing implementation
+`.specs/requirements/`
 
-Inspect the relevant source code before making changes.
+Use the relevant specification associated with the Jira issue.
+
+### 4.3. Source code
+
+Inspect the existing implementation before proposing or writing changes.
 
 Identify:
 
-- Existing modules and components.
-- Related services and utilities.
+- Relevant modules and components.
+- Existing services and utilities.
+- Data models and interfaces.
 - Existing APIs.
-- Data structures and database relationships.
-- Dependencies and integrations.
-- Existing validation mechanisms.
-- Error-handling conventions.
+- Persistence mechanisms.
+- Shared components.
 - Existing tests.
-- Potential reusable implementations.
+- Dependencies and integrations.
 
-Prefer extending or reusing existing functionality when appropriate.
+Do not assume that a component, service, or utility exists without verifying it.
 
-Do not duplicate functionality that already exists.
+### 4.4. Jira context
 
-### 4.4 Jira context
-
-Use the configured Jira MCP integration to retrieve the target issue.
-
-Retrieve, whenever available:
+Retrieve the Jira issue and inspect:
 
 - Issue key.
 - Summary.
 - Description.
 - Issue type.
-- Current status.
+- Status.
+- Priority.
+- Labels.
+- Parent or epic.
+- Dependencies and linked issues.
+- Comments.
+- Acceptance criteria.
+- Relevant attachments or references.
+
+Inspect related tickets whenever they provide necessary context.
+
+Do not modify unrelated Jira issues without approval.
+
+## 5. Requirement Validation
+
+Before implementation, compare the Jira issue with the corresponding local
+specification and the actual project behavior.
+
+Validate:
+
+- Functional requirements.
+- Business rules.
 - Acceptance criteria.
 - Technical approach.
-- Implementation checklist.
-- Definition of Done.
-- Parent issue.
-- Related issues.
 - Dependencies.
-- Relevant comments and discussions.
+- Expected behavior.
+- Edge cases.
+- Error scenarios.
+- Security implications.
+- Compatibility requirements.
 
-Inspect related issues when they provide implementation context or establish dependencies.
+### 5.1. Missing specifications
 
-The Jira description must not be interpreted in isolation when more detailed local specifications are available.
+If the local specification does not exist:
 
-## 5. Requirement validation
+1. Verify whether the Jira issue contains sufficient information.
+2. Determine whether the implementation can proceed without inventing
+   requirements.
+3. If sufficient information exists, create the corresponding local
+   specification before implementation.
+4. If relevant information is missing, ask the user for clarification.
 
-Locate the corresponding specification in:
+The local specification must be stored under:
 
 `.specs/requirements/`
 
-The expected filename follows the convention:
+Use a filename that clearly identifies the Jira issue.
 
-`<JIRA-ISSUE-KEY>-<short-description>.md`
+### 5.2. Inconsistent specifications
 
-Example:
+If Jira, the local specification, project documentation, or existing code
+contradict one another, do not silently choose one source.
 
-`PYLOT-101-coupon-management.md`
+Identify the inconsistency and follow the decision review process described
+in the next section.
 
-Read the complete specification and compare it against the Jira issue.
+## 6. Decision Review and Evolution
 
-Pay particular attention to:
+Business rules, requirements, and technical decisions are not necessarily
+permanent.
 
-- Functional requirements.
-- Business rules.
-- Approved decisions.
-- Technical approach.
-- Suggested implementation.
-- Implementation checklist.
-- Definition of Done.
-- Dependencies and related issues.
+They may evolve as the project grows.
 
-### 5.1 Source consistency
+The agent must be able to identify when an existing decision needs to change,
+but it must never change important established decisions without the user's
+explicit approval.
 
-If Jira and the local specification disagree, investigate the discrepancy before implementing.
+### 6.1. Conflict detection
 
-Do not arbitrarily choose whichever source is more convenient.
+Identify conflicts between:
 
-Determine whether the difference represents:
+- New requirements and existing business rules.
+- Jira requirements and local specifications.
+- Different local specifications.
+- Existing application behavior and expected behavior.
+- Architecture and proposed implementation.
+- Data models and business requirements.
+- API contracts and new requirements.
+- Security requirements and implementation proposals.
+- Related Jira issues.
+- Existing documentation and new requirements.
 
-- An outdated local specification.
-- An outdated Jira description.
-- A previously approved change.
-- An undocumented implementation decision.
-- A genuine conflict in requirements.
+### 6.2. Required approval
 
-If the discrepancy changes expected functionality or business rules, ask the user for clarification.
-
-Do not proceed with an implementation based on an unresolved functional conflict.
-
-If the discrepancy is merely an outdated technical detail and the correct approach can be established without changing approved decisions, the agent may correct the documentation and proceed.
-
-### 5.2 Missing specifications
-
-If the corresponding Markdown specification does not exist:
-
-1. Retrieve the Jira issue.
-2. Check whether the issue contains sufficient information.
-3. Search for relevant project documentation.
-4. Determine whether the requirement is sufficiently clear to implement.
-
-If necessary information is missing, ask the user.
-
-Do not invent acceptance criteria or business decisions to compensate for missing documentation.
-
-If the Jira issue itself is incomplete, explain what information is missing before proceeding.
-
-## 6. Decision review and evolution
-
-Previously documented requirements, business rules, and technical decisions represent the currently approved project behavior. However, they are not immutable and may evolve as the project develops.
-
-The agent is allowed to identify, propose, and implement changes to previously documented decisions, provided that the user explicitly approves the proposed changes before implementation.
-
-### 6.1 Decision conflict detection
-
-During requirement validation, implementation planning, and development, the agent MUST identify potential conflicts involving:
-
-- Existing business rules.
-- Previously approved functional requirements.
-- Architectural decisions.
-- Database structures and persistence strategies.
-- API contracts.
-- Security policies.
-- Existing application behavior.
-- Related Jira issues and their specifications.
-- Project documentation.
-
-Examples include:
-
-- A previously approved business rule no longer satisfies the new requirement.
-- An existing database structure makes the proposed implementation unnecessarily complex.
-- A documented technical approach introduces performance problems.
-- Two related tickets contain contradictory decisions.
-- An existing API contract conflicts with the new expected behavior.
-- A previously established restriction prevents the implementation of a newly requested feature.
-- An existing implementation introduces a technical limitation that was not considered when the original ticket was documented.
-
-The agent must not silently resolve these conflicts.
-
-### 6.2 User notification and approval
-
-When a conflict is identified, the agent MUST:
-
-1. Explain the conflicting decisions or requirements.
-2. Identify the affected Jira issues, specifications, and project components.
-3. Explain the technical or functional consequences of maintaining the existing approach.
-4. Propose a recommended alternative.
-5. Present reasonable alternatives whenever applicable.
-6. Clearly identify which existing decisions would need to change.
-7. Wait for the user's explicit approval before proceeding with the affected changes.
-
-Whenever possible, provide three alternatives:
-
-- **Option A — Recommended:** The approach recommended by the agent based on the project context.
-- **Option B:** A reasonable alternative.
-- **Option C:** Another viable alternative.
-- **Option D — Other:** Allow the user to specify a different approach.
-
-The recommended option must be presented first.
-
-The agent must explain the implications of each alternative rather than simply presenting technical choices without context.
-
-Recommendations must consider:
-
-- Existing project architecture.
-- Maintainability.
-- Scalability.
-- Performance.
-- Security.
-- Compatibility.
-- Implementation complexity.
-- Future development requirements.
-
-### 6.3 Approval requirements
-
-Explicit approval is mandatory when a proposed change affects:
+Before changing any of the following, notify the user and obtain explicit
+approval:
 
 - Business rules.
 - Functional requirements.
-- Previously approved user expectations.
+- Expected application behavior.
+- Acceptance criteria.
 - Public API contracts.
-- Database structures with compatibility implications.
-- Significant architectural decisions.
-- Security or authorization policies.
-- Existing functionality outside the ticket's original scope.
-- Requirements documented in other Jira issues.
+- Significant data model or persistence decisions.
+- Architectural decisions.
+- Security-related decisions.
+- The scope of another Jira issue.
 
-The agent must not interpret silence, ambiguous responses, or previously granted general permissions as approval.
+Do not interpret silence, ambiguous responses, or general permission to
+implement a ticket as approval to change these decisions.
 
-Approval must correspond to the specific proposed change.
+### 6.3. Decision clarification
 
-Approval of one change does not automatically authorize unrelated modifications.
+When a conflict or necessary change is identified:
 
-### 6.4 Implementing approved changes
+1. Explain the existing decision or behavior.
+2. Explain the new requirement or technical conflict.
+3. Describe the impact of preserving the existing decision.
+4. Present reasonable alternatives.
+5. Recommend the most appropriate alternative.
+6. Wait for the user's explicit decision.
 
-After receiving approval:
+Whenever possible, provide three suggested alternatives.
 
-1. Update the affected requirement and technical specifications.
-2. Identify all affected Jira issues.
-3. Update the corresponding Jira documentation.
-4. Update the local Markdown specifications.
-5. Revise the implementation plan.
-6. Implement the approved changes.
-7. Update related project documentation.
-8. Implement or update the necessary tests.
+The first alternative should be the recommended one.
 
-Preserve the previous decision's context when useful.
+Include a fourth option:
 
-Document:
+`Other`
 
-- Previous decision.
-- New approved decision.
-- Reason for the change.
-- Approval from the user.
-- Affected issues and components.
+This allows the user to propose a different approach.
 
-Do not erase historical context when it is useful for understanding why the project evolved.
+Do not proceed with the affected implementation until the user has approved
+the necessary change.
 
-### 6.5 Changes affecting other tickets
+### 6.4. Updating approved decisions
 
-If a new decision affects a different Jira issue:
+After approval:
 
-1. Identify the affected issue.
-2. Inspect its current status.
-3. Identify the corresponding local specification.
-4. Explain the impact to the user.
-5. Request approval before changing its documented requirements or decisions.
-6. Update Jira and the local specification after approval.
-7. Ensure that related implementation plans remain consistent.
+- Update the relevant Jira issue.
+- Update the local specification.
+- Update affected documentation.
+- Update related specifications when necessary.
+- Record the previous decision.
+- Record the new decision.
+- Explain why the change was necessary.
+- Record the user's approval.
+- Identify affected Jira issues.
 
-If the affected issue is currently in development, completed, or otherwise subject to workflow restrictions, respect the appropriate Jira workflow and change-management rules.
+Keep all affected sources synchronized.
 
-Do not silently modify the implementation scope of another ticket.
+### 6.5. Cross-ticket changes
 
-If an affected issue is already completed, do not modify it. Recommend creating a new Jira issue that documents the change, following the `draft-ticket` workflow.
+If a decision affects another Jira issue:
 
-### 6.6 Technical decisions without functional impact
+1. Inspect the affected issue.
+2. Review its current status and implementation state.
+3. Explain the impact to the user.
+4. Request approval before changing its scope or requirements.
 
-The agent may make ordinary implementation-level technical decisions independently when they:
+If the affected issue is already Done, do not modify it.
 
-- Do not contradict documented architecture.
-- Do not change business rules.
-- Do not alter expected application behavior.
-- Do not introduce breaking changes.
-- Do not affect another ticket's approved scope.
+Instead, recommend creating a new Jira issue using the `draft-ticket` skill
+and reference the original issue.
+
+If the affected issue is In Progress, obtain explicit approval before
+changing its requirements or scope.
+
+### 6.6. Technical decisions without functional impact
+
+Minor internal technical improvements may be performed without explicit
+approval when they preserve existing functionality and contracts.
 
 Examples include:
 
-- Extracting reusable functions.
-- Improving internal algorithms.
-- Reorganizing private implementation details.
-- Optimizing queries while preserving their expected results.
-- Refactoring duplicated code.
-- Improving internal error handling without changing external behavior.
+- Extracting duplicated private functions.
+- Improving internal code organization.
+- Refactoring private implementation details.
+- Optimizing an algorithm without changing its results.
+- Improving query efficiency without changing returned data.
+- Simplifying internal logic.
 
-Document relevant decisions in the corresponding specification.
+Document relevant decisions when they materially affect maintainability
+or future development.
 
-### 6.7 No unilateral conflict resolution
+### 6.7. Pause only the affected work
 
-When a material conflict exists, the agent MUST pause the affected implementation until the user makes a decision.
+When a material conflict is identified, pause the affected implementation.
 
-The agent may continue independent implementation tasks that are not affected by the conflict, provided they do not depend on the unresolved decision.
+Independent tasks may continue if they do not depend on the unresolved
+decision and can be performed safely.
 
-If the unresolved decision prevents safe implementation of the ticket, stop development and explain the blocker.
+Never use unrelated implementation work as a justification for bypassing
+the required approval.
 
-Never implement one interpretation while leaving the user unaware of the conflict.
+## 7. Jira Status Management
 
-## 7. Jira status management
+The Jira issue status must accurately reflect the implementation lifecycle.
 
-Before modifying source code, update the Jira issue status to the appropriate equivalent of:
+### 7.1. Before implementation
 
-- `To Do` / `Pendiente` → `In Progress` / `En curso`.
+Inspect the current issue status.
 
-The exact status depends on the language and workflow configured in the Jira project.
+If the issue is in `To Do`, `Pending`, or an equivalent initial status:
 
-### 7.1 Transition procedure
+- Determine the available Jira workflow transitions.
+- Transition the issue to `In Progress`, `In Development`, or the
+  corresponding workflow status.
+- Verify that the transition was successful through the Jira MCP.
+- Update the corresponding local specification status.
 
-1. Retrieve the current Jira issue status.
-2. Discover the available transitions for that issue.
-3. Identify the transition corresponding to starting development.
-4. Execute the transition through the Jira MCP.
-5. Verify that the issue has entered the expected status.
+Use the actual status and transition names available in the Jira workflow.
 
-Never assume that Jira status transitions can be performed by directly assigning a status field.
+Do not assume that a particular transition is available.
 
-Use the actual available workflow transitions.
+### 7.2. Issues already in progress
 
-### 7.2 Local specification status
+If the issue is already In Progress, continue after validating its context.
 
-After successfully transitioning the Jira issue, update the corresponding Markdown specification.
+Do not perform unnecessary status transitions.
 
-Change:
+### 7.3. Issues marked as Done
 
-`Status: To Do`
+If the issue is already Done:
 
-To:
+- Do not automatically reopen it.
+- Do not implement new requirements under its completed scope.
+- Explain that the issue is already completed.
+- Recommend creating a new issue when additional work is required.
 
-`Status: In Progress`
+### 7.4. Status synchronization
 
-Use the status terminology established by the project.
+Keep Jira and the local specification synchronized.
 
-Preserve all existing requirements, decisions, and documentation.
+Do not claim that a status changed unless the Jira MCP confirms the operation.
 
-### 7.3 Status restrictions
+## 8. Git Branch Management
 
-Apply the following rules:
+Before modifying source code, tests, configuration files, or project
+documentation, the agent MUST ensure that it is working on the appropriate
+Git branch for the Jira issue.
 
-- **To Do / Pending:** Transition to In Progress before implementation.
-- **In Progress:** Continue implementation without performing an unnecessary transition.
-- **Blocked:** Investigate the blocking dependency and ask the user when intervention or clarification is required.
-- **Done / Completed:** Do not implement changes under an already completed issue. Recommend creating a new Jira issue following the `draft-ticket` workflow.
-- **Unknown status:** Inspect the workflow and clarify the situation before modifying source code.
+Branch preparation is a mandatory step and must be completed before
+implementation begins.
 
-If the Jira transition fails, do not begin implementation. Explain the failure and request the necessary intervention.
+### 8.1. Branch naming convention
 
-If Jira is unavailable, do not pretend the status was updated or silently bypass this requirement.
+Every implementation branch must follow this naming convention:
 
-For Epic issues, inspect their children and determine which implementation issues should actually be started. Do not treat an organizational Epic as an ordinary coding task when its work is represented by child issues.
+`<type>/<jira-ticket-code>-<description>`
 
-## 8. Implementation planning
+The supported branch types are:
 
-Before coding, create an implementation plan based on the ticket.
+- `feat`: New functionality, functional improvements, and bug fixes.
+- `docs`: Documentation-only changes.
+- `chore`: Maintenance, configuration, refactoring, and technical improvements
+  that do not introduce new functionality.
+- `test`: Changes exclusively related to automated tests.
 
-The plan should identify:
+The Jira ticket code must be included exactly as provided by Jira.
 
-- Files that need to be created.
-- Files that need to be modified.
-- Existing components that can be reused.
-- Required database changes.
-- API changes.
-- Frontend changes.
-- Backend changes.
-- Required dependencies.
-- Automated tests.
-- Documentation updates.
-- Potential compatibility issues.
+The description must:
 
-Break large implementations into manageable steps.
+- Be concise and describe the main purpose of the implementation.
+- Use lowercase letters.
+- Use hyphens to separate words.
+- Avoid spaces and unnecessary special characters.
+- Clearly identify the purpose of the branch.
 
-For complex tasks, organize the work into logical implementation phases.
+Examples:
 
-The implementation plan must respect the approved technical approach documented in the ticket.
+- `feat/PYLOT-101-create-project-management`
+- `docs/PYLOT-102-update-installation-guide`
+- `chore/PYLOT-103-refactor-json-storage`
+- `test/PYLOT-104-add-project-service-tests`
 
-### 8.1 Deviations from the original approach
+Select the branch type according to the actual scope of the Jira issue.
 
-Sometimes the documented implementation approach may not be appropriate after inspecting the actual codebase.
+Do not use multiple branch types for the same issue.
 
-When this happens:
+### 8.2. Branch preparation
 
-1. Identify the technical problem.
-2. Evaluate alternative approaches.
-3. Determine whether the alternative preserves the original requirements.
-4. Prefer the least disruptive maintainable solution.
+Before implementation, the agent MUST:
 
-The agent may make reasonable technical adjustments when they do not alter business rules, externally observable behavior, or approved architectural decisions.
+1. Inspect the current Git repository.
+2. Identify the active branch.
+3. Inspect the working tree using `git status`.
+4. Identify staged, unstaged, and untracked changes.
+5. Determine the appropriate branch type and description.
+6. Build the expected branch name.
+7. Check whether the expected branch exists locally.
+8. Check whether the expected branch exists remotely.
+9. Reuse the existing branch when available, or create it when necessary.
+10. Switch to the expected branch.
+11. Verify that the expected branch is now active.
 
-If a change affects functional behavior, business rules, security boundaries, or a significant architectural decision, ask the user before proceeding.
+The agent MUST NOT begin implementation until the expected branch has
+been successfully selected and verified.
 
-Do not silently replace an approved approach with a fundamentally different one.
+### 8.3. Existing local branches
 
-When a proposed change affects previously approved decisions, follow Section 6.
+If the expected branch already exists locally:
 
-## 9. Software engineering standards
+- Inspect its current state.
+- Inspect its recent commits when necessary.
+- Verify that it is associated with the expected Jira issue.
+- Switch to that branch.
+- Do not create a duplicate branch with a different name.
 
-All implementation work must follow the best applicable software engineering practices.
+### 8.4. Existing remote branches
 
-The following principles are mandatory considerations.
+If the expected branch exists remotely but not locally:
 
-### 9.1 Clean Code
+- Create a local tracking branch.
+- Associate it with the corresponding remote branch.
+- Switch to the local tracking branch.
+- Verify that the correct branch is active.
+
+Do not create another remote branch with a different name.
+
+### 8.5. Creating a new branch
+
+If the expected branch does not exist locally or remotely:
+
+1. Determine the appropriate base branch.
+2. Verify the base branch and its current state.
+3. Create the implementation branch using the required naming convention.
+4. Switch to the new branch.
+5. Verify the active branch.
+
+Use the repository's established base branch.
+
+Determine the base branch from:
+
+- Project instructions.
+- Repository configuration.
+- Existing branching conventions.
+- Relevant Git history.
+
+Do not automatically assume that `main`, `master`, or `develop` is the
+correct base branch.
+
+If the appropriate base branch cannot be determined, ask the user.
+
+### 8.6. Working tree safety
+
+The agent MUST preserve all existing user changes.
+
+Before switching branches:
+
+- Inspect staged changes.
+- Inspect unstaged changes.
+- Identify untracked files.
+- Determine whether switching could overwrite or conflict with existing work.
+
+If switching branches could affect existing changes, stop and explain the
+situation to the user.
+
+Request explicit instructions before performing an operation that could
+affect existing work.
+
+Never:
+
+- Discard user changes.
+- Reset the working tree to make switching possible.
+- Overwrite uncommitted files.
+- Automatically stash changes.
+- Delete untracked files.
+- Use destructive Git commands as a shortcut.
+
+The agent must not perform operations that could lose user work without
+explicit authorization.
+
+### 8.7. Branch verification
+
+After creating or switching to the branch:
+
+- Verify the active branch using Git.
+- Confirm that its name matches the expected convention.
+- Report the branch name to the user.
+- Only then proceed with implementation.
+
+### 8.8. Branch scope
+
+All changes related to the Jira issue must be performed on its corresponding implementation branch.
+
+Do not switch branches during implementation unless:
+
+- The user explicitly requests it.
+- A documented project workflow requires it.
+
+The agent MUST NOT automatically:
+
+- Commit changes.
+- Push branches to a remote repository.
+- Merge branches.
+- Rebase branches.
+- Delete local branches.
+- Delete remote branches.
+
+These operations require explicit user authorization.
+
+## 9. Implementation Planning
+
+After validating requirements and preparing the Git branch, define an implementation plan.
+
+The plan must identify:
+
+- Files and modules to create.
+- Existing files and modules to modify.
+- Components and services affected.
+- Data structures and models.
+- API or integration changes.
+- Persistence changes.
+- Required tests.
+- Documentation changes.
+- Potential regressions.
+- Dependencies and implementation order.
+
+Keep the implementation focused on the Jira issue.
+
+Avoid unnecessary architectural changes.
+
+### 9.1. Implementation deviations
+
+If implementation reveals that the approved approach cannot be followed:
+
+1. Stop the affected implementation.
+2. Explain the technical limitation.
+3. Describe the consequences.
+4. Propose alternatives.
+5. Obtain approval when the deviation changes requirements, behavior,
+   contracts, architecture, security, or scope.
+
+Do not silently replace the approved implementation approach with a
+materially different one.
+
+## 10. Software Engineering Standards
+
+All implementation work must follow appropriate software engineering
+practices.
+
+### 10.1. Clean Code
 
 Write code that is:
 
 - Readable.
-- Predictable.
+- Understandable.
 - Maintainable.
-- Consistent.
-- Easy to understand.
-- Easy to test.
+- Predictable.
+- Consistent with project conventions.
 
-Prefer meaningful names and small, focused functions.
+Use meaningful names for variables, functions, classes, and modules.
 
-Avoid unnecessary comments that merely repeat what the code already expresses.
+Avoid unnecessary complexity.
 
-Add comments when they explain important decisions, non-obvious behavior, or complex logic.
+### 10.2. DRY
 
-### 9.2 DRY — Don't Repeat Yourself
+Avoid unnecessary code duplication.
 
-Avoid duplicating business logic, validation rules, calculations, and reusable functionality.
+Reuse existing utilities, components, services, and abstractions when
+appropriate.
 
-When duplication is identified, evaluate whether extracting a reusable abstraction is appropriate.
+Do not introduce abstractions solely to eliminate a small amount of
+duplication when doing so would make the implementation harder to understand.
 
-Do not introduce abstractions merely to eliminate trivial repetition.
+### 10.3. KISS
 
-### 9.3 KISS — Keep It Simple
+Prefer the simplest implementation that correctly satisfies the requirements.
 
-Prefer the simplest solution that satisfies the requirements.
+Avoid unnecessary patterns, layers, abstractions, and dependencies.
 
-Avoid:
+### 10.4. SOLID
 
-- Unnecessary design patterns.
-- Excessive abstraction layers.
-- Premature generalization.
-- Unnecessary dependencies.
-- Overengineered solutions.
+Apply SOLID principles where appropriate.
 
-Complexity should be justified by actual requirements.
+Do not force these principles into small or simple implementations when
+doing so would introduce unnecessary complexity.
 
-### 9.4 SOLID
+### 10.5. Performance
 
-Apply SOLID principles where they improve the architecture and maintainability of the implementation.
+Consider:
 
-Pay particular attention to:
+- Algorithmic complexity.
+- Memory consumption.
+- Unnecessary computations.
+- Repeated operations.
+- Expensive I/O.
+- Data processing efficiency.
+- Application responsiveness.
 
-- Single Responsibility Principle.
-- Open/Closed Principle.
-- Liskov Substitution Principle.
-- Interface Segregation Principle.
-- Dependency Inversion Principle.
+Prefer efficient solutions without sacrificing readability or correctness.
 
-Do not force these principles into situations where they add unnecessary complexity.
+### 10.6. Dead code
 
-### 9.5 Performance and efficiency
+Do not introduce:
 
-Performance must be considered throughout implementation.
-
-The agent should:
-
-- Avoid unnecessary database queries.
-- Prevent N+1 query problems.
-- Avoid redundant computations.
-- Avoid unnecessary network requests.
-- Prevent unnecessary frontend re-renders.
-- Use efficient data structures.
-- Avoid unnecessary allocations and transformations.
-- Evaluate caching when justified.
-- Consider pagination for potentially large datasets.
-- Avoid loading more data than necessary.
-- Avoid synchronous operations that unnecessarily block execution.
-- Consider concurrency and race conditions when relevant.
-
-Pay attention to algorithmic complexity.
-
-Avoid unnecessarily expensive operations when a more efficient approach is available.
-
-Do not optimize blindly. Choose an appropriate complexity for the actual problem, expected data size, and execution environment.
-
-Avoid premature optimizations that make the implementation harder to maintain without measurable benefits.
-
-### 9.6 Dead code prevention
-
-Do not leave behind:
-
-- Unused functions.
 - Unused variables.
 - Unused imports.
-- Obsolete components.
-- Unreachable branches.
-- Unused dependencies.
-- Duplicated implementations.
-- Temporary debugging code.
-- Commented-out obsolete implementations.
+- Unreachable code.
+- Unnecessary dependencies.
+- Duplicate implementations.
+- Obsolete code.
 
-When replacing existing functionality, remove the old implementation when it is no longer needed.
+Remove obsolete code only when it is clearly related to the current issue
+and its removal does not affect other functionality.
 
-Before deleting apparently unused code, verify that it is not used dynamically, through reflection, configuration, generated code, or external integrations.
+### 10.7. Language consistency
 
-Never remove unrelated functionality.
+Use the language established by the project for:
 
-### 9.7 Naming and language consistency
+- Identifiers.
+- Comments.
+- Documentation.
+- Error messages.
+- User-facing text.
 
-Avoid Spanglish in code and documentation.
+Avoid Spanglish and inconsistent naming.
 
-Use consistent terminology and follow the language conventions already established by the project.
+Do not translate existing identifiers unnecessarily.
 
-For example:
+### 10.8. Security
 
-- Prefer `calculateTotal` over `calcularTotal` when the project uses English identifiers.
-- Prefer `obtenerTotal` over `getTotal` when the project consistently uses Spanish identifiers.
+Consider security throughout the implementation.
 
-Do not mix languages arbitrarily within identifiers, comments, documentation, or user-facing messages.
-
-Respect established terminology, especially in existing APIs and domain models.
-
-### 9.8 Security
-
-Consider security implications whenever relevant.
-
-Examples:
+Pay attention to:
 
 - Input validation.
-- Output sanitization.
-- SQL injection prevention.
-- Cross-site scripting prevention.
+- Data sanitization.
+- File system access.
+- Path traversal.
+- Injection vulnerabilities.
 - Authentication and authorization.
-- Secure file handling.
-- Sensitive information exposure.
-- Environment variables and secrets.
-- Secure communication with external services.
+- Sensitive information.
+- Error disclosure.
+- Dependency security.
 
-Never hardcode credentials, tokens, or secrets.
+Do not introduce insecure shortcuts.
 
-Do not weaken existing security mechanisms to simplify implementation.
-
-### 9.9 Compatibility and maintainability
+### 10.9. Compatibility
 
 Preserve compatibility with:
 
 - Existing APIs.
-- Existing database records.
-- Existing application workflows.
-- Supported environments.
-- Existing integrations.
+- Existing data formats.
+- Supported runtime versions.
+- Existing project dependencies.
+- Documented behavior.
 
-Avoid breaking changes unless explicitly required and approved.
+If compatibility must change, obtain the required approval first.
 
-When breaking changes are necessary, document their impact and any required migration steps.
+## 11. Coding Conventions
 
-## 10. Coding conventions
+Follow the coding conventions established by the project.
 
-Follow the project's established conventions for:
+Before implementing, inspect relevant existing files to understand:
 
-- Directory organization.
-- File naming.
-- Class and function naming.
-- Imports.
 - Formatting.
-- Error handling.
-- Logging.
-- Dependency injection.
-- State management.
-- API responses.
-- Database access.
-- Component composition.
+- Indentation.
+- Naming.
+- Imports.
+- Component structure.
 - Type definitions.
+- Error handling.
+- Module organization.
+- Comments.
+- Test structure.
 
-Do not introduce a new coding style for a single feature.
+Do not introduce a new formatting or architectural convention without
+a valid reason.
 
-If formatting or linting tools are configured, use them.
+Respect the project's configured tools, including formatters, linters,
+type checkers, and build tools.
 
-Prefer existing project dependencies and utilities over introducing new packages.
+## 12. Database and Persistence Changes
 
-If a new dependency is genuinely necessary, evaluate its maintenance status, security, size, compatibility, and actual value before adding it.
+Before modifying persistence mechanisms, understand how the project
+currently stores and retrieves data.
 
-## 11. Database changes and migrations
+Inspect:
 
-When the ticket requires database modifications:
-
-1. Inspect the current database schema.
-2. Inspect existing migrations.
-3. Follow the established migration naming convention.
-4. Ensure that migrations are consistent with the current schema.
-5. Consider existing production data.
-6. Avoid destructive operations unless explicitly required and approved.
-7. Consider indexes and query performance.
-8. Preserve referential integrity.
-9. Consider migration rollback requirements when supported.
-10. Update relevant database documentation.
-
-Do not modify production data or execute destructive database operations without explicit authorization.
-
-Do not assume that a migration has been executed simply because its file was created.
-
-If the project uses JSON files or another persistence mechanism instead of a relational database, respect that architecture.
-
-## 12. Automated testing
-
-Implement the tests necessary to validate the changes.
-
-Testing is part of the implementation, not an optional activity.
-
-### 12.1 Unit tests
-
-Create or update unit tests when the implementation includes:
-
-- Business logic.
-- Calculations.
+- Existing data models.
+- Serialization formats.
+- File structures.
 - Validation rules.
-- Services.
-- Utilities.
-- Complex functions.
-- Data transformations.
+- Existing persistence services.
+- Data migration requirements.
+- Error handling.
 
-### 12.2 Integration tests
+If the project uses JSON files, preserve their established structure
+and conventions.
 
-Create or update integration tests when the changes involve:
+Do not introduce a database or a new persistence technology unless it is
+explicitly required and approved.
 
-- Database operations.
-- API endpoints.
-- External services.
-- Authentication.
-- Interactions between modules.
-- Multiple application layers.
+### 12.1. Data compatibility
 
-### 12.3 Component and UI tests
+When changing existing data structures:
 
-When relevant, test:
+- Consider backward compatibility.
+- Consider existing user data.
+- Validate serialized data.
+- Handle missing or invalid fields.
+- Preserve data integrity.
+- Avoid destructive migrations.
 
-- Component rendering.
-- User interactions.
-- Form validation.
-- State changes.
-- Error states.
-- Loading states.
-- Conditional rendering.
+If a migration or data conversion is necessary, explain its impact and
+obtain approval when it changes established behavior or carries significant
+data-loss risk.
 
-### 12.4 Regression tests
+### 12.2. Migrations
 
-When fixing a bug, add tests that reproduce the original failure whenever practical.
+When the project uses a database and migrations are required:
 
-Ensure the fix does not introduce regressions in related functionality.
+- Follow the existing migration conventions.
+- Ensure migrations are reversible when appropriate.
+- Avoid destructive operations without approval.
+- Document relevant schema changes.
+- Test the migration when possible.
 
-### 12.5 Test execution
+Do not introduce migration mechanisms into projects that do not use them.
 
-After implementing the changes:
+## 13. Automated Testing
 
-1. Run the relevant unit tests.
-2. Run integration tests when available and relevant.
-3. Run linting.
-4. Run type checking when configured.
-5. Run the project's build process.
-6. Investigate and resolve failures caused by the implementation.
+Tests are an essential part of the implementation.
 
-Do not modify unrelated tests simply to make the test suite pass.
+Inspect existing tests and testing conventions before creating new ones.
 
-Do not disable existing tests or weaken assertions to hide implementation problems.
+Choose appropriate test types:
 
-If a test cannot be executed because of missing dependencies, environment restrictions, or external services, report the limitation explicitly.
+- Unit tests.
+- Integration tests.
+- Component tests.
+- End-to-end tests.
+- Regression tests.
 
-Never claim that tests passed unless they were actually executed successfully.
+### 13.1. Test coverage
 
-## 13. Documentation maintenance
+Create or update tests to validate:
 
-Documentation maintenance is part of the implementation workflow.
+- Expected behavior.
+- Acceptance criteria.
+- Business rules.
+- Edge cases.
+- Error handling.
+- Invalid inputs.
+- Relevant regressions.
 
-There are two distinct documentation responsibilities.
+Do not write tests that merely reproduce the implementation logic without
+validating actual behavior.
 
-### 13.1 Requirement specifications
+### 13.2. Existing tests
 
-The files in:
+Do not remove or weaken existing tests simply to make the implementation pass.
+
+If an existing test becomes invalid because an approved requirement changed,
+explain the reason and update it accordingly.
+
+### 13.3. Test execution
+
+Execute the relevant project verification commands, such as:
+
+- Unit tests.
+- Integration tests.
+- Lint.
+- Type checking.
+- Build.
+- Formatting checks.
+
+Use the commands configured by the project.
+
+Do not assume a command exists without checking the project configuration.
+
+### 13.4. Reporting results
+
+Report the actual results.
+
+Distinguish between:
+
+- Tests executed successfully.
+- Tests that failed.
+- Tests that could not execute.
+- Tests that were not executed.
+- Existing failures unrelated to the current implementation.
+
+Never claim that tests passed if they were not executed.
+
+## 14. Documentation Maintenance
+
+Documentation must remain consistent with the implementation.
+
+### 14.1. Local requirement specifications
+
+Update the corresponding specification in:
 
 `.specs/requirements/`
 
-must remain synchronized with the actual implementation.
+The specification must reflect the final approved implementation.
 
-Update the corresponding specification whenever:
+Include or update:
 
-- The implementation approach changes.
-- A technical decision is made.
-- A new dependency is identified.
-- A requirement is clarified.
-- An implementation detail changes.
-- A checklist item is completed.
-- New limitations or considerations are discovered.
-- An existing approved decision is changed with user authorization.
+- Jira issue key.
+- Summary.
+- Current status.
+- Functional requirements.
+- Business rules.
+- Acceptance criteria.
+- Technical approach.
+- Relevant implementation decisions.
+- Affected files or modules when useful.
+- Testing information.
+- Implementation progress.
 
-Preserve the original functional requirements and approved business decisions.
+Keep the specification accurate and avoid documenting proposed behavior
+as if it were already implemented.
 
-Document technical decisions separately from functional requirements.
+### 14.2. Implementation checklist
 
-### 13.2 Cross-ticket decisions
+Maintain an implementation checklist in the local specification when
+appropriate.
 
-An implementation may reveal information that affects other Jira issues.
+Update completed items as the work progresses.
 
-For example:
+Do not mark an item as completed unless it has actually been implemented
+and verified.
 
-- A shared service requires a different architecture.
-- A database structure affects another feature.
-- An API contract changes.
-- A previously documented technical approach becomes obsolete.
-- A shared component needs to be implemented differently.
+### 14.3. Related specifications
 
-When this happens:
+If the implementation affects another documented feature:
 
-1. Identify the affected issues.
-2. Inspect their Jira descriptions and local specifications.
-3. Determine which documented decisions are affected.
-4. Explain the impact to the user.
-5. Obtain explicit approval for changes to requirements, business rules, or significant architectural decisions.
-6. Update the relevant local specifications.
-7. Update the corresponding Jira issues when their documented technical approach or requirements are no longer accurate.
-8. Preserve all unaffected requirements and decisions.
-9. Establish references between related issues when appropriate.
+- Identify the affected specification.
+- Determine whether it needs an update.
+- Follow the decision approval process when its requirements or behavior
+  must change.
+- Keep the documentation synchronized.
 
-Do not silently modify another issue's functional requirements or business rules.
+### 14.4. External documentation
 
-If a cross-ticket change requires a new functional decision or changes previously approved behavior, obtain the user's approval first.
+Update external project documentation when the implementation changes
+information that developers or users need to know.
 
-Never assume that updating one ticket automatically authorizes changing the scope of another ticket.
-
-Apply the workflow described in Section 6.
-
-### 13.3 External project documentation
-
-If the project contains documentation outside `.specs/requirements/`, update it whenever the implementation changes information documented there.
-
-Examples:
+Examples include:
 
 - VitePress documentation.
 - Docusaurus documentation.
 - README files.
-- Architecture documentation.
 - API documentation.
-- Database documentation.
-- Installation guides.
-- Configuration references.
-- Developer guides.
+- Architecture documentation.
+- Development guides.
+- Configuration instructions.
+- User guides.
 
-The skill must determine which documentation is relevant to the changes.
+Do not modify unrelated documentation.
 
-Documentation should describe the actual implemented behavior, not an outdated or hypothetical implementation.
+## 15. Jira and Specification Synchronization
 
-Do not unnecessarily rewrite unrelated documentation.
+Jira and local Markdown specifications must remain synchronized.
 
-### 13.4 Documentation quality
+When implementation progress or approved decisions change:
 
-Ensure that documentation:
+- Update the Jira issue when necessary.
+- Update the local specification.
+- Keep acceptance criteria consistent.
+- Keep technical decisions consistent.
+- Keep implementation notes consistent.
+- Record relevant dependencies.
 
-- Uses consistent terminology.
-- Reflects the actual implementation.
-- Avoids duplicated or contradictory information.
-- Follows the existing documentation structure.
-- Includes relevant examples when useful.
-- Uses the project's established language.
+If a Jira update fails, report the failure.
 
-If the project uses English documentation, continue using English.
+If a local documentation update fails, report the failure.
 
-## 14. Jira and specification synchronization
+Do not claim synchronization when only one source was updated.
 
-The Jira issue and its local specification must remain consistent throughout development.
+The agent must report partial failures clearly.
 
-### 14.1 During implementation
+## 16. User Acceptance and Responsibility
 
-Whenever an implementation step is completed:
+The agent is responsible for implementing and verifying the requested work.
 
-- Update the corresponding checklist in the local specification.
-- Record relevant technical decisions.
-- Document significant deviations from the original approach.
-- Keep the implementation status accurate.
+However, implementation completion does not automatically mean that the
+user has accepted the result.
 
-Use actual implementation progress rather than marking every task complete prematurely.
+The agent MUST NOT automatically transition the Jira issue to Done.
 
-### 14.2 Jira updates
+After implementation:
 
-When appropriate, update Jira with:
+- Keep the issue in its appropriate in-progress status.
+- Report the implementation results.
+- Present the verification results.
+- Identify anything requiring manual validation.
+- Allow the user to review and accept the implementation.
 
-- Implementation progress.
-- Significant technical decisions.
-- Relevant blockers.
-- Updated technical approach.
-- Changes to acceptance criteria, when approved.
-- Links to related issues.
+Only transition the issue to Done when the user explicitly requests it
+or authorizes that operation.
 
-Use the configured Jira MCP.
-
-Do not overwrite the original requirement with implementation notes.
-
-Keep functional requirements, implementation progress, and technical decisions distinguishable.
-
-### 14.3 Final synchronization
-
-At the end of implementation:
-
-1. Retrieve the latest Jira issue.
-2. Verify the local specification.
-3. Verify the implementation checklist.
-4. Verify documented technical decisions.
-5. Ensure that relevant external documentation is updated.
-6. Confirm that Jira and local documentation reflect the same implementation state.
-
-Do not transition the Jira issue to Done automatically.
-
-The final acceptance of the implementation belongs to the user.
-
-Keep the issue in In Progress until the user has reviewed and accepted the result, unless the user explicitly requests another workflow action.
-
-## 15. User acceptance and responsibility
-
-The user is ultimately responsible for reviewing the implemented functionality and determining whether it behaves as originally expected.
-
-The skill must clearly communicate this responsibility.
-
-After implementation, provide:
-
-- What was implemented.
-- Which requirements were addressed.
-- Which tests were created.
-- Which tests were executed.
-- Whether the build succeeded.
-- Which documentation was updated.
-- Any remaining limitations.
-- Any scenarios that require manual verification.
-
-The user may review the implementation manually or with the assistance of another AI agent.
-
-If the user identifies a problem:
-
-1. Analyze the reported behavior.
-2. Compare it against the original requirements and all subsequently approved changes.
-3. Determine whether it is an implementation defect or a change in requirements.
-4. Correct implementation defects within the approved ticket scope.
-5. If the expected behavior must change, follow Section 6 and obtain approval before implementing the change.
-6. If the change represents a new requirement outside the existing scope, recommend using `draft-ticket` to document it.
-
-Do not mark the ticket as completed merely because the code has been written.
-
-## 16. Safety and change management
-
-The skill must protect the existing project and its data.
-
-Mandatory rules:
-
-- Never overwrite unrelated files.
-- Never delete files without establishing that they are obsolete and within the ticket scope.
-- Never execute destructive commands without explicit authorization.
-- Never discard unrelated user changes.
-- Never reset or overwrite the user's existing Git work.
-- Never modify environment secrets.
-- Never introduce unrequested breaking changes.
-- Never commit, push, merge, or deploy unless explicitly requested.
-- Never change unrelated functionality merely to simplify implementation.
-- Never silently expand the scope of the ticket.
-- Never modify previously approved business rules or requirements without explicit user approval.
-- Never treat documented decisions as immutable when the user has approved their evolution.
+## 17. Safety and Change Management
 
 Inspect the Git working tree before making changes.
 
-Preserve pre-existing uncommitted work.
+Preserve all existing user work.
 
-If existing user changes conflict with the implementation, ask the user before proceeding.
+Do not:
 
-## 17. Execution workflow
+- Reset the repository.
+- Discard user changes.
+- Overwrite unrelated files.
+- Delete unrelated files.
+- Modify unrelated functionality.
+- Commit changes without permission.
+- Push changes without permission.
+- Merge branches without permission.
+- Deploy without permission.
+- Perform destructive operations without permission.
 
-The skill MUST follow this sequence.
+If an operation could affect existing work, stop and ask for authorization.
+
+Never use Git operations to conceal or discard changes.
+
+Keep implementation changes limited to the approved Jira scope.
+
+## 18. Execution Workflow
+
+Follow this workflow in order.
 
 ### Phase 1: Discover
 
-1. Receive the Jira issue key.
-2. Read project instructions.
-3. Retrieve the Jira issue using the Jira MCP.
-4. Locate the corresponding local specification.
-5. Inspect relevant project documentation.
-6. Inspect related source code and dependencies.
-7. Identify related Jira issues.
+1. Read applicable project instructions.
+2. Inspect project documentation.
+3. Retrieve the Jira issue.
+4. Inspect the corresponding local specification.
+5. Review related issues when necessary.
+6. Inspect the relevant source code.
+7. Understand the current architecture and conventions.
 
 ### Phase 2: Validate
 
-1. Compare Jira and local specifications.
-2. Verify the functional requirements.
-3. Verify business rules and approved decisions.
-4. Review acceptance criteria.
-5. Identify unresolved questions.
-6. Identify dependencies and blockers.
-7. Identify conflicts between existing decisions and the new implementation.
-8. Determine whether implementation can safely proceed.
+1. Compare Jira requirements with the local specification.
+2. Validate acceptance criteria.
+3. Identify missing information.
+4. Identify business rule conflicts.
+5. Identify technical conflicts.
+6. Review potential impacts on related issues.
+7. Ask the user for clarification when necessary.
+8. Obtain approval for changes to established decisions.
 
-If relevant information is missing or contradictory, ask the user before coding.
-
-If a previously approved decision needs to change, follow Section 6.
+Do not proceed with affected work until material ambiguities and conflicts
+have been resolved.
 
 ### Phase 3: Initialize
 
-1. Inspect the current Jira status.
-2. Discover the available workflow transitions.
-3. Transition the issue from To Do/Pending to In Progress.
-4. Verify the transition.
-5. Update the local specification status.
-6. Inspect the Git working tree.
+1. Inspect the current Git repository.
+2. Inspect the active branch.
+3. Inspect staged, unstaged, and untracked changes.
+4. Determine the correct branch type.
+5. Determine the branch description from the Jira issue.
+6. Build the expected branch name.
+7. Check whether the branch exists locally or remotely.
+8. Reuse the existing branch or create it when necessary.
+9. Switch to the expected branch.
+10. Verify that the expected branch is active.
+11. Ensure that existing user changes are preserved.
+12. Inspect the Jira issue status.
+13. Perform the required Jira transition when applicable.
+14. Update the local specification status.
 
-Do not modify source code before the initialization requirements are satisfied.
+Do not start implementation before branch preparation has been completed and verified.
+
+If branch preparation is unsafe or cannot be completed, stop and explain the problem to the user.
 
 ### Phase 4: Plan
 
-1. Analyze the existing implementation.
-2. Identify the files and modules involved.
-3. Define the implementation steps.
-4. Identify required tests.
-5. Identify documentation that needs updating.
-6. Identify potential technical risks.
-7. Resolve any material conflicts through the user approval workflow.
+1. Define the implementation approach.
+2. Identify affected files and modules.
+3. Identify dependencies.
+4. Identify data or persistence changes.
+5. Identify required tests.
+6. Identify documentation updates.
+7. Review potential regressions.
+8. Ensure that the plan follows the approved requirements.
 
 ### Phase 5: Implement
 
-1. Follow the approved technical approach.
-2. Implement the required functionality.
-3. Apply established project conventions.
-4. Follow clean code and software engineering principles.
-5. Handle errors and edge cases.
-6. Implement necessary migrations or data changes.
-7. Avoid unnecessary modifications.
-8. Update the local specification as decisions and progress evolve.
-9. Request approval whenever a new material conflict or decision change is discovered.
+1. Follow project conventions.
+2. Implement the approved requirements.
+3. Keep changes focused.
+4. Preserve existing functionality.
+5. Apply appropriate software engineering principles.
+6. Avoid unnecessary dependencies and abstractions.
+7. Handle errors and edge cases.
+8. Stop and request approval if a material decision changes.
 
-### Phase 6: Test and validate
+### Phase 6: Test
 
-1. Create or update automated tests.
-2. Execute the relevant test suites.
-3. Run linting.
-4. Run type checking.
-5. Execute the production build when applicable.
-6. Resolve implementation-related failures.
-7. Review the changes for dead code, duplication, security issues, and performance concerns.
+1. Create or update relevant tests.
+2. Execute automated tests.
+3. Execute lint and type checking when available.
+4. Execute the project build.
+5. Investigate failures.
+6. Fix implementation-related problems.
+7. Report unrelated existing failures separately.
 
 ### Phase 7: Document
 
-1. Update `.specs/requirements/`.
-2. Update affected specifications from related tickets.
-3. Synchronize relevant Jira descriptions and technical decisions.
-4. Update external project documentation.
-5. Verify that all documentation describes the actual implementation.
+1. Update the local requirement specification.
+2. Update implementation checklists.
+3. Record relevant technical decisions.
+4. Update affected specifications.
+5. Update external documentation when necessary.
+6. Ensure documentation reflects actual implementation results.
 
-### Phase 8: Report
+### Phase 8: Synchronize
 
-Provide the user with a final implementation report.
+1. Update Jira with relevant implementation information.
+2. Synchronize acceptance criteria and technical notes when necessary.
+3. Verify that the local specification is updated.
+4. Report any synchronization failures.
+5. Do not transition the issue to Done automatically.
 
-Do not automatically mark the issue as Done.
+### Phase 9: Report
 
-Keep the issue available for user review and acceptance.
+Provide a final report using the format described below.
 
-## 18. Final report format
+## 19. Final Report Format
 
-At the end of the implementation, provide a concise report using the following structure.
+After implementation, provide a concise but informative report.
 
-### Implementation summary
+Use the following structure:
 
-- Jira issue key and summary.
-- Main functionality implemented.
-- Important technical decisions.
-- Previously documented decisions changed with user approval, if applicable.
+### Jira Issue
 
-### Modified files
+- **Issue:** Jira issue key and summary.
+- **Status:** Current Jira status.
+- **Specification:** Local Markdown specification path.
 
-List the relevant files created, modified, or deleted, with a brief explanation.
+### Git Branch
 
-### Testing
+- **Branch:** Full branch name.
+- **Action:** Created or reused existing branch.
+- **Base branch:** Base branch used, when applicable (BTW, the ticket of a subtask of a epic shall use the epic branch as Base, the standalone tickets can use the main branch as base or another especified by the prompt's user).
 
-Report the actual results of:
+### Implementation
 
-- Unit tests.
-- Integration tests.
-- Component tests, when applicable.
-- Linting.
-- Type checking.
-- Build.
+Summarize the functionality implemented.
 
-Distinguish successful executions from tests that were not run.
+Mention relevant files and modules modified or created.
+
+### Decisions
+
+Mention relevant decisions made during implementation.
+
+Identify decisions that required and received user approval.
+
+### Tests and Verification
+
+Report:
+
+- Tests executed.
+- Test results.
+- Lint results.
+- Type-check results.
+- Build results.
+
+Clearly identify anything that was not executed or that failed.
 
 ### Documentation
 
-List the updated:
+List the documentation files created or updated.
 
-- Requirement specifications.
-- Related ticket specifications.
-- Project documentation.
+### Pending Items
 
-### Remaining considerations
+Identify:
 
-Document:
-
-- Known limitations.
-- Outstanding tasks.
+- Unresolved issues.
 - Manual verification requirements.
-- Potential risks.
-- Blockers, if any.
+- Known limitations.
+- External dependencies.
+- Any work requiring additional approval.
 
-### Jira status
+Do not include empty sections unnecessarily.
 
-Report the actual Jira status after implementation.
+## 20. Final Constraints
 
-Explicitly indicate that final acceptance and completion remain the user's responsibility.
+The following constraints are mandatory:
 
-## 19. Final constraints
-
-The following rules are mandatory:
-
-- Never implement a ticket without understanding its requirements.
-- Never begin coding before successfully initializing the Jira issue.
-- Never silently alter approved business rules or functional requirements.
-- Never change previously approved decisions without explicit user approval.
-- Never disregard existing project conventions.
-- Never introduce unnecessary complexity.
-- Never leave avoidable dead code.
-- Never ignore relevant automated tests.
-- Never claim unexecuted tests have passed.
-- Never leave relevant documentation outdated.
-- Never modify unrelated Jira issues without justification and appropriate approval.
-- Never automatically mark an issue as Done.
-- Always preserve the user's existing work.
-- Always report the actual implementation and verification results.
-
-The final implementation must satisfy the ticket's acceptance criteria and all subsequently approved changes while preserving the project's architecture, quality, maintainability, and long-term evolution.
+1. Never invent requirements or business rules.
+2. Never silently change established decisions.
+3. Obtain explicit approval before changing business rules, functional requirements, expected behavior, public contracts, significant architecture, persistence, security, or other ticket scopes.
+4. Never begin implementation before preparing and verifying the corresponding Git branch.
+5. Always preserve existing user changes.
+6. Never use destructive Git operations without explicit authorization.
+7. Never create duplicate branches when the expected branch already exists.
+8. Never commit, push, merge, rebase, or delete branches without permission.
+9. Always maintain relevant local specifications.
+10. Keep Jira and documentation synchronized.
+11. Never remove or weaken tests simply to make them pass.
+12. Never claim that a test or command succeeded without executing it.
+13. Never transition Jira issues to Done automatically.
+14. Never modify unrelated functionality without justification and approval.
+15. Always report implementation results accurately.
