@@ -1,4 +1,3 @@
-
 ---
 name: implement-ticket
 description: >
