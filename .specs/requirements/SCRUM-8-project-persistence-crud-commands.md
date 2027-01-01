@@ -26,7 +26,7 @@ Implement Rust/backend persistence and Tauri commands for project create/read/up
 1. Backward-compatible read of v1 and v2 `projects.json`.
 2. `get_project(project_id)` returns project or clear not-found error.
 3. `create_project(input)` validates, enforces uniqueness, creates managed project folder `{PyLotProjectsPath}/projects/{alias}`, creates `README.md` only if missing (type-specific, <=4 lines), imports thumbnail when provided, saves v2 record atomically, returns project.
-4. `update_project(project_id, input)` validates, enforces uniqueness excluding self, updates mutable fields, keeps project type immutable, does not rename/move folder on alias change, updates `updated_at`.
+4. `update_project(project_id, input)` validates, enforces uniqueness excluding self, updates mutable fields, keeps project type immutable, does not rename/move folder on alias change, updates `updated_at`. SCRUM-9 edit UI keeps alias fixed after creation. `open_project_folder(project_id)` validates the project and managed-folder boundary then opens the project directory.
 5. `delete_project(project_id)` removes JSON record then attempts folder delete; missing folder => success; folder delete failure after record removal => success-with-warning.
 6. `import_project_thumbnail`/equivalent validates and stores thumbnail (`png/jpg/jpeg/gif`, max 100 MB) in managed thumbnail dir.
 7. Expose `check_git_available` for UI.
@@ -59,7 +59,7 @@ Implement Rust/backend persistence and Tauri commands for project create/read/up
 - Added atomic write helper and `projects_root` in `utilities/json_utilities.rs`; added `utilities/time_utilities.rs`.
 - Extended `services/projects_service.rs` with v1/v2 loading, normalization/validation, CRUD, thumbnail import/replacement/removal, README helpers, path safety checks.
 - Added `services/git_service.rs` with `check_git_available` (`git --version`).
-- Extended `commands/projects_commands.rs` and registered commands in `lib.rs`.
+- Extended `commands/projects_commands.rs` and registered commands in `lib.rs` (including `open_project_folder` for SCRUM-9 reveal, backed by `resolve_managed_project_dir` + `tauri_plugin_opener::open_path`).
 
 ### Command contracts
 
@@ -67,6 +67,7 @@ Implement Rust/backend persistence and Tauri commands for project create/read/up
 - `create_project(input: CreateProjectInput) -> Project` where input fields (camelCase): `name`, `alias`, `description`, `projectType`, `useGit`, `gitRepositoryUrl`, `gitPushOnSave`, `thumbnailSourcePath`.
 - `update_project(project_id: string, input: UpdateProjectInput) -> Project` where input fields (camelCase): `name`, `alias`, `description`, `useGit`, `gitRepositoryUrl`, `gitPushOnSave`, `thumbnailSourcePath` (no `projectType`).
 - `delete_project(project_id: string) -> DeleteProjectResult { deleted_record, deleted_folder, warning }`
+- `open_project_folder(project_id: string) -> ()` (validates project + managed project folder boundary, then opens directory; added for SCRUM-9 reveal actions)
 - `import_project_thumbnail(source_path: string) -> string` (managed relative filename)
 - `check_git_available() -> GitAvailability { installed, version }`
 - Existing `list_projects` and `get_project_thumbnail` unchanged.
@@ -129,7 +130,7 @@ README content selected by `ProjectType`, <= 4 lines, created only if missing.
 
 Executed on 2027-01-01 from `tauri-pylot/src-tauri` / `tauri-pylot`:
 
-- `cargo test` — 32 passed, 0 failed.
+- `cargo test` — 32 passed at original SCRUM-8 completion; latest full suite 43 passed, 0 failed (includes SCRUM-9 preview/open-folder validation tests).
 - `cargo check` — passed.
 - `bun run build` (`vue-tsc --noEmit && vite build`) — passed.
 
