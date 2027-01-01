@@ -58,7 +58,7 @@ There is **no** test suite, linter, formatter config, or CI workflow in either p
 - **TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters` are on. Use `<script setup lang="ts">` SFCs, Composition API, `ref`/`computed`; keep native calls wrapped and handle rejection/loading/error states in the UI. `vite.config.ts` intentionally lacks `@types/node` (has `@ts-expect-error` on `process` import) — keep that pattern or add the dep deliberately.
 - **Rust**: expose narrow `#[tauri::command]` functions with validated arguments, no `unwrap`/panic on user input or file errors; return `Result<T, String>`/typed errors. Keep `main.rs` as thin wrapper around `tauri_pylot_lib::run()`. Remember `tauri-pylot/src-tauri/gen/schemas` is generated.
 - **Security**: treat frontend input as untrusted at the command boundary; validate/join paths safely, reject traversal, never log secrets or sensitive paths/data. No secrets in source, docs, or logs.
-- **Docs**: when app behavior changes, check whether `docs/` needs an update; only document verified, implemented behavior. Keep Markdown consistent with existing VitePress pages (frontmatter, relative links, sidebar entry in `.vitepress/config.mts` when adding pages).
+- **Docs**: every implementation change, bug fix, or requirement/decision change must be documented in the respective requirement specification under `.specs/requirements/` when the change affects it (and in `docs/` when relevant); never leave outdated documentation. Only document verified, implemented behavior. Before reporting completion, search and reconcile stale or contradictory statements across the current ticket spec and all related parent/child/cross-ticket specs (e.g. changed labels, UI behavior, commands, decisions, acceptance criteria, test counts), not just append new notes. Keep Markdown consistent with existing VitePress pages (frontmatter, relative links, sidebar entry in `.vitepress/config.mts` when adding pages).
 - **Dependencies**: prefer existing capabilities; do not upgrade frameworks/tooling or add packages without explicit need and user approval. Keep `bun.lock` files intact and use bun (not npm/pnpm). Do not commit secrets or local env files.
 - **Performance**: avoid unnecessary rendering/file I/O/background work; premature optimization is not desired, but justify expensive operations.
 
@@ -69,10 +69,10 @@ Jira is the source of truth for task scope and acceptance criteria. No Jira inte
 1. **Understand**: identify Jira key, scope, acceptance criteria, affected project (docs vs. Tauri vs. both), relevant files, constraints.
 2. **Plan**: concise approach, files to touch, validation plan for each acceptance criterion, regression risks.
 3. **Implement**: focused changes only within scope; no unrelated refactors; preserve existing behavior; add tests when tooling exists or is approved.
-4. **Verify**: run the commands above (docs build for docs changes; `bun run build` and/or `cargo check`/`cargo test` for app changes). A successful docs/TS build is the minimum evidence. Inspect `git diff` (and `git -C tauri-pylot status` for app changes).
-5. **Report**: Jira key, summary, affected files, acceptance-criteria verification, commands run + results, limitations, follow-up risks. Never claim success without executed evidence; report skipped/unavailable checks explicitly.
+4. **Verify**: run the commands above (docs build for docs changes; `bun run build` and/or `cargo check`/`cargo test` for app changes). A successful docs/TS build is the minimum evidence. Reconcile affected `.specs/requirements/` specs and docs so no outdated statements remain. Inspect `git diff` (and `git -C tauri-pylot status` for app changes).
+5. **Report**: Jira key, summary, affected files, acceptance-criteria verification, commands run + results, documentation updated, limitations, follow-up risks. Never claim success without executed evidence; report skipped/unavailable checks explicitly.
 
-**Definition of done**: acceptance criteria verified, correct project touched, architecture/JSON integrity preserved, no tests weakened/removed, docs updated if behavior changed, diffs reviewed, limitations reported.
+**Definition of done**: acceptance criteria verified, correct project touched, architecture/JSON integrity preserved, no tests weakened/removed, respective requirement specs/docs updated with no outdated statements, diffs reviewed, limitations reported.
 
 ## Frontend Guidelines
 
@@ -97,4 +97,5 @@ Jira is the source of truth for task scope and acceptance criteria. No Jira inte
 - Never perform destructive data operations (deleting/overwriting JSON data or `tauri-pylot/` files) without explicit authorization; never overwrite user changes.
 - Never edit/commit `.vitepress/cache` or `tauri-pylot/src-tauri/gen`, never touch root-tracked `node_modules/` intentionally, never modify ignore rules or nested Git config to force `tauri-pylot/` into root Git.
 - Never silently swallow errors or report success for unverified or unexecuted work.
+- Never leave requirement specs or documentation outdated after a change: update every affected `.specs/requirements/` file (including related parent/child/cross-ticket specs) to match the final implemented behavior.
 - When uncertain, inspect the actual implementation and ask rather than assuming.

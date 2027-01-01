@@ -297,8 +297,9 @@ After approval:
 - Explain why the change was necessary.
 - Record the user's approval.
 - Identify affected Jira issues.
+- Search all related specifications for stale or contradictory statements and update them so documentation matches the final behavior.
 
-Keep all affected sources synchronized.
+Keep all affected sources synchronized. No outdated documentation may remain.
 
 ### 6.5. Cross-ticket changes
 
@@ -865,6 +866,10 @@ Include or update:
 Keep the specification accurate and avoid documenting proposed behavior
 as if it were already implemented.
 
+Update existing sections in place; do not merely append follow-up notes
+while leaving earlier requirements, decisions, acceptance criteria, affected
+files, or test counts stale or contradictory.
+
 ### 14.2. Implementation checklist
 
 Maintain an implementation checklist in the local specification when
@@ -902,6 +907,32 @@ Examples include:
 - User guides.
 
 Do not modify unrelated documentation.
+
+### 14.5. No outdated documentation
+
+Every change must be documented in the respective requirements or
+documentation file when the change affects it. This is mandatory for:
+
+- Implementation changes and bug fixes.
+- Changes to UI behavior, labels, menu options, or routes.
+- Changes to requirements, business rules, or approved decisions.
+- New or changed commands, APIs, or data structures.
+- Updated acceptance criteria, files, or test results.
+
+Before reporting completion:
+
+1. Update the current ticket specification in `.specs/requirements/`.
+2. Check related parent, child, and cross-ticket specifications for
+   statements affected by the change.
+3. Search the documentation set for stale references to the changed
+   behavior, labels, commands, decisions, or counts.
+4. Update every affected statement so documentation matches the final
+   implemented behavior.
+5. Do not leave conflicting or outdated documentation even when the
+   change originated as a follow-up fix.
+
+If a document cannot be updated, report the limitation and do not claim
+that documentation is synchronized.
 
 ## 15. Jira and Specification Synchronization
 
@@ -1055,9 +1086,10 @@ If branch preparation is unsafe or cannot be completed, stop and explain the pro
 1. Update the local requirement specification.
 2. Update implementation checklists.
 3. Record relevant technical decisions.
-4. Update affected specifications.
-5. Update external documentation when necessary.
-6. Ensure documentation reflects actual implementation results.
+4. Update affected specifications, including related parent/child/cross-ticket specs.
+5. Search specs and docs for stale or contradictory statements and reconcile them.
+6. Update external documentation when necessary.
+7. Ensure documentation reflects actual implementation results with no outdated content.
 
 ### Phase 8: Synchronize
 
@@ -1148,3 +1180,4 @@ The following constraints are mandatory:
 13. Never transition Jira issues to Done automatically.
 14. Never modify unrelated functionality without justification and approval.
 15. Always report implementation results accurately.
+16. Always document every change in the respective requirements/documentation files when the change affects them; never leave outdated or contradictory documentation or specifications.
