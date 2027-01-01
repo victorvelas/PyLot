@@ -7,7 +7,7 @@
 - **Status:** Por hacer
 - **Parent:** None
 - **Created:** 2026-12-31 (Jira)
-- **Last Updated:** 2026-12-31
+- **Last Updated:** 2027-01-01
 
 > Jira sync note: Created in Jira as Epic SCRUM-7 (status: Por hacer), assigned to Victor Velasquez, label `App`, priority Medium. Children: SCRUM-8, SCRUM-9, SCRUM-10.
 
@@ -24,8 +24,8 @@ Add project management (create, update, delete) for PyLot projects. Projects lis
 ## 3. Functional Requirements
 
 1. Create project from `/projects/new` (Basics + Git cards) and persist to JSON + create folder.
-2. Update project from `/projects/{projId}/` (reuses form) with project type read-only.
-3. Delete project from update page danger zone and list `...` menu; confirm before delete.
+2. Update project from `/projects/{projId}/` (reuses form) with project type and alias read-only (alias fixed after creation).
+3. Delete project from update page danger zone and list `...` menu; confirm before delete. Card menu also offers Reveal (opens managed folder) and Update (opens edit page); card name/thumbnail are non-interactive.
 4. Optional Git bootstrap (init/README/initial commit/remote/push-on-save) and remove-git.
 5. Backward-compatible read of existing v1 records.
 
@@ -34,7 +34,7 @@ Add project management (create, update, delete) for PyLot projects. Projects lis
 - Q1=A: Jira issue creation requested; created in Jira as Epic SCRUM-7 with children SCRUM-8, SCRUM-9, and SCRUM-10.
 - Q2=A: Epic + child issues.
 - Q3=A: v2 schema with backward-compatible read for v1. Missing new fields default safely (`alias` derived from name, `project_type` legacy/other-safe default, git fields false/null/false, `project_dir` null).
-- Q4=A: `id` UUID is immutable route/command identifier (`/projects/:projectId`). Alias editable/unique but changing alias does NOT rename/move existing folder; stored folder path remains authoritative.
+- Q4=A: `id` UUID is immutable route/command identifier (`/projects/:projectId`). Alias is unique and fixed after creation (read-only on edit, never re-derived on name change); stored folder path remains authoritative and the folder is never renamed/moved.
 - Q5=A: Create folder at `{PyLotProjectsPath}/projects/{alias}`. Store folder path in record. Fail if target exists.
 - Q6/G6=D: Thumbnail picker allows `.png/.jpg/.jpeg/.gif`, max 100 MB, copied into `{PyLotProjectsPath}/projects/thumbnail/` with safe unique filename (UUID + extension), store relative path in JSON. Preview before save. Replacing thumbnail removes old managed thumbnail only if inside managed thumbnail dir.
 - Q7=A: Project types (stable keys): `web-django` (Web app - Django), `web-flask` (Web app - Flask), `web-fastapi` (Web API - FastAPI), `data-science` (Data science / notebooks), `ml-tensorflow` (ML - TensorFlow), `ml-pytorch` (ML - PyTorch), `automation-script` (Automation / script), `package-library` (Python package/library), `other` (Other). Required single-select, read-only on update.
@@ -44,8 +44,8 @@ Add project management (create, update, delete) for PyLot projects. Projects lis
 - Q10/G10=A: Rust checks `git --version`. UI disables Use git toggle with helper text when unavailable; re-check on form load; block submit when Use git requested but git unavailable.
 - Q11=A: Remove git confirmation deletes only `{projectFolder}/.git`; keeps other files. On success clear git fields in JSON (`use_git=false`, repo URL/push settings cleared) and show enabled/empty Git section. On failure show error and keep state unchanged.
 - Q12=A: Delete requires confirmation. Remove JSON record, then attempt folder delete. Missing folder => success. If folder delete fails after record removal, show warning: "The project was removed, but the directory is stuck, make sure there is no any application using that project and try to remove it by yourself". No record rollback.
-- Q13/G5=D: Use `@tanstack/vue-form` (new dep, approval required). Required: name, type, repo URL when Use git checked. Alias required, kebab-case, auto-derived from name but editable. Name and alias unique **case-sensitive** (trimmed). Description max 500. Red border + inline error label near each invalid field; Rust revalidates and returns field-mappable errors.
-- Q14=A: `...` actions button on each ProjectCard (grid/list) with menu containing `Delete` (extensible). Reuse same confirm dialog/component and success/warning notification pattern. Update page has bottom danger-zone delete button; create page does not.
+- Q13/G5=D: Use `@tanstack/vue-form` (new dep, approval required). Required: name, type, repo URL when Use git checked. Alias required, kebab-case, auto-derived and read-only on create (empty name clears alias); fixed on edit. Name and alias unique **case-sensitive** (trimmed). Description max 500. Red border + inline error label near each invalid field; Rust revalidates and returns field-mappable errors.
+- Q14=A: `...` actions button on each ProjectCard (grid/list) with menu containing Reveal, Update, and Delete (not clipped by card overflow); card name/thumbnail are non-interactive. Reuse same confirm dialog/component and success/warning notification pattern. Update page has bottom danger-zone delete button; create page does not. Edit header has "Reveal in file explorer"; all routes share `AppLayout` dimensions, header, and footer.
 
 ## 5. Technical Approach
 
@@ -55,7 +55,7 @@ Add project management (create, update, delete) for PyLot projects. Projects lis
 
 ## 6. Proposed Implementation
 
-- Commands: `get_project`, `create_project`, `update_project`, `delete_project`, `import_project_thumbnail`, `check_git_available`, `remove_project_git` (plus existing list/thumbnail).
+- Commands: `get_project`, `create_project`, `update_project`, `delete_project`, `import_project_thumbnail`, `check_git_available`, `remove_project_git`, `open_project_folder` (plus existing list/thumbnail).
 - Data: Project v2 adds `alias`, `project_type`, `project_dir`, `use_git`, `git_repository_url`, `git_push_on_save`.
 - README templates by type, <= 4 lines, created only if missing.
 
