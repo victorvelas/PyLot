@@ -48,7 +48,7 @@ Expected application behavior: the main view lists the projects stored in a JSON
 ## 4. Business Rules and Decisions
 
 - **Persistence:** JSON only, no database. Rust owns all file reads/writes/serialization. Persistent document is versioned: `{ "version": 1, "projects": [...] }`.
-- **Hardcoded root:** `PyLotProjectsPath` = Tauri `app_data_dir()/PyLotProjects` (e.g. `%APPDATA%\com.victorvelas.tauri\PyLotProjects`). JSON file at `{PyLotProjectsPath}/projects.json`; thumbnails at `{PyLotProjectsPath}/projects/thumbnail/<file>`. Future settings view will override this root.
+- **Hardcoded root:** `PyLotProjectsPath` = Tauri `app_data_dir()/pylot-projects` (e.g. `%APPDATA%\com.victorvelas.tauri\pylot-projects`). JSON file at `{PyLotProjectsPath}/projects.json`; thumbnails at `{PyLotProjectsPath}/projects/thumbnail/<file>`. Future settings view will override this root.
 - **Project record:** `id` (UUID string), `name` (string), `description` (string), `thumbnail` (optional relative path under `projects/thumbnail`), `created_at` (UTC), `updated_at` (UTC). Timestamps use UTC ISO 8601 `YYYY-MM-DDTHH:mm:ssZ`; `updated_at` is initialized equal to `created_at`.
 - **Read-only scope:** Missing `projects.json` returns an empty list without creating or overwriting any file. Malformed JSON, invalid structure, or unsupported `version` returns a meaningful error. Write/save commands are deferred to the future create/edit project ticket.
 - **Thumbnail validation:** Only `.png`, `.jpg`, `.jpeg`, `.gif` (case-insensitive) under `{PyLotProjectsPath}/projects/thumbnail` are allowed. Paths are resolved and canonicalized; traversal, absolute paths, and paths escaping the thumbnail root are rejected.
@@ -65,7 +65,7 @@ Expected application behavior: the main view lists the projects stored in a JSON
 ### Rust backend (`tauri-pylot/src-tauri`)
 
 - Add a `projects` module containing the `Project` serde model, versioned document parsing, filtering/sorting/pagination, thumbnail path validation/encoding, and the Tauri commands.
-- Resolve the storage root from `AppHandle::path().app_data_dir()` + `PyLotProjects`.
+- Resolve the storage root from `AppHandle::path().app_data_dir()` + `pylot-projects`.
 - Expose and register:
   - `list_projects(query, page, page_size, sort, order) -> Result<ProjectListPage, String>`
   - `get_project_thumbnail(thumbnail) -> Result<Option<String>, String>`
@@ -159,7 +159,7 @@ pub fn get_project_thumbnail(
 ) -> Result<Option<String>, String>;
 ```
 
-Storage helpers read `app_data_dir()/PyLotProjects/projects.json`, return an empty vector when the file is absent, validate `version == 1`, filter by trimmed lowercase `name.contains(...)`, sort with deterministic tie-breaker, and slice the requested page. Thumbnail helper validates relative path components and allowed extension, canonicalizes against `{root}/projects/thumbnail`, maps extension to MIME, and encodes bytes as `data:{mime};base64,{data}` with `base64::engine::general_purpose::STANDARD`.
+Storage helpers read `app_data_dir()/pylot-projects/projects.json`, return an empty vector when the file is absent, validate `version == 1`, filter by trimmed lowercase `name.contains(...)`, sort with deterministic tie-breaker, and slice the requested page. Thumbnail helper validates relative path components and allowed extension, canonicalizes against `{root}/projects/thumbnail`, maps extension to MIME, and encodes bytes as `data:{mime};base64,{data}` with `base64::engine::general_purpose::STANDARD`.
 
 ### Frontend query model (proposed)
 
@@ -205,7 +205,7 @@ Parsing normalizes `route.query` values (invalid values â†’ defaults, `page
 > Implementation note (2026-12-31): Implemented in 	auri-pylot (Rust commands + Vue router/query UI). Jira MCP was not available in this environment, so SCRUM-6 was not transitioned in Jira; local status remains Por hacer pending Jira sync/acceptance.
 
 - [x] Add `base64` crate to `tauri-pylot/src-tauri/Cargo.toml` and `vue-router` to `tauri-pylot/package.json` (approved dependencies; lock files updated).
-- [x] Implement Rust `projects` module: `Project`, versioned JSON document loader, storage root resolution (`app_data_dir()/PyLotProjects`), search filter, sorting, pagination, and error handling.
+- [x] Implement Rust `projects` module: `Project`, versioned JSON document loader, storage root resolution (`app_data_dir()/pylot-projects`), search filter, sorting, pagination, and error handling.
 - [x] Implement and register `list_projects` Rust command with validated arguments and typed response.
 - [x] Implement and register `get_project_thumbnail` Rust command with path traversal protection, allowed extension checks, MIME mapping, missing-file handling, and base64 data URL encoding.
 - [x] Add Rust unit tests (`cargo test`) for JSON parsing/version rejection, missing file behavior, name filtering, sorting by `created_at`/`updated_at`/`name` with directions, pagination math, and thumbnail path/extension/traversal validation.
