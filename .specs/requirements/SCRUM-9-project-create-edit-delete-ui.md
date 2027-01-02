@@ -51,7 +51,7 @@ Current UI: projects list only. Needs routes `/projects/new` and `/projects/{pro
 - Create defaults project type to `other` (still required/validated); edit shows type disabled/read-only.
 - `Project was saved locally` backend errors are notified and the view reloads/navigates so retry cannot duplicate the saved project.
 - Reveal in file explorer (edit/update view only): calls narrow Rust command `open_project_folder(project_id) -> ()`, which resolves the project record, validates the managed folder boundary via `resolve_managed_project_dir`, and opens the folder with `tauri_plugin_opener::open_path`. Missing/outside folders return clear errors shown as notifications.
-- Shared route layout (`AppLayout.vue`): all three routes use the same `max-w-7xl` page dimensions, shared header (eyebrow/title/description + `header-actions` slot for page-specific actions), and shared footer. `BackToProjectsLink.vue` provides the consistent back action. Forms use responsive two-column field grids inside the shared width to avoid stretched single-column inputs.
+- Shared route layout (`AppLayout.vue`): all three routes use the same `max-w-7xl` page dimensions, shared header (eyebrow/title/description + `header-actions` slot for page-specific actions), and shared footer. Since `SCRUM-11`, `AppLayout` renders inside the global `AppShell` right-hand scrolling column next to the persistent left sidebar (mobile shows a simple top header bar above the content, with the menu button). `BackToProjectsLink.vue` provides the consistent back action and remains alongside the sidebar. Forms use responsive two-column field grids inside the shared width to avoid stretched single-column inputs.
 
 ## 5. Technical Approach
 
@@ -127,6 +127,7 @@ Executed on 2027-01-01 from `tauri-pylot`:
 ## 13. Dependencies and Related Issues
 
 - Parent: SCRUM-7. Depends on SCRUM-8 and SCRUM-10 (both completed).
+- Related: `SCRUM-11` adds the global left sidebar shell around all routes (including `/projects/new` and `/projects/:projectId`) and keeps the Back to Projects link; layout scoped to the shell's right-hand content column.
 
 ## 14. Additional Considerations
 
