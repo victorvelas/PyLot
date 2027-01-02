@@ -74,7 +74,7 @@ Expected application behavior: the main view lists the projects stored in a JSON
 
 ### Vue frontend (`tauri-pylot/src`)
 
-- Install `vue-router`, create `src/router/index.ts` with `createWebHistory()` and route `/` â†’ `ProjectsView`; mount router in `src/main.ts` and render `<RouterView />` from `App.vue`.
+- Install `vue-router`, create `src/router/index.ts` with `createWebHistory()` and route `/` â†’ `ProjectsView`; mount router in `src/main.ts` and render `<RouterView />` (now wrapped by the shared `AppShell` left-sidebar shell introduced in `SCRUM-11`; the main view heading is "My projects").
 - `src/types/projects.ts`: `Project`, `ProjectListParams`, `ProjectListPage`, `ViewMode`, `SortField`, `SortOrder`, `ProjectListQuery` types.
 - `src/services/projects.ts`: typed wrappers around `invoke("list_projects", ...)` and `invoke("get_project_thumbnail", ...)`, propagating errors.
 - `src/composables/useProjectListQuery.ts`: parse/normalize `route.query` with defaults; update via `router.replace`; sync reactive state from route.
@@ -209,7 +209,7 @@ Parsing normalizes `route.query` values (invalid values â†’ defaults, `page
 - [x] Implement and register `list_projects` Rust command with validated arguments and typed response.
 - [x] Implement and register `get_project_thumbnail` Rust command with path traversal protection, allowed extension checks, MIME mapping, missing-file handling, and base64 data URL encoding.
 - [x] Add Rust unit tests (`cargo test`) for JSON parsing/version rejection, missing file behavior, name filtering, sorting by `created_at`/`updated_at`/`name` with directions, pagination math, and thumbnail path/extension/traversal validation.
-- [ ] Install and configure `vue-router` with `createWebHistory()` and route `/` â†’ `ProjectsView`; update `main.ts` and `App.vue`.
+- [x] Install and configure `vue-router` with `createWebHistory()` and route `/` â†’ `ProjectsView`; update `main.ts` and `App.vue` (now `App.vue` renders `AppShell` around `<RouterView />` and the main view heading is "My projects" per `SCRUM-11`).
 - [x] Define frontend TypeScript types and typed `invoke` service wrappers for projects and thumbnails.
 - [x] Implement query-string composable parsing/normalizing `view`, `q`, `page`, `pageSize`, `sort`, `order` with defaults and `router.replace` updates.
 - [x] Build the main projects view with loading, error + Retry, empty-library, and empty-search states.
@@ -236,7 +236,7 @@ Parsing normalizes `route.query` values (invalid values â†’ defaults, `page
 
 ## 9. Dependencies and Related Issues
 
-- **Related issues:** `SCRUM-5` (architecture definition; completed).
+- **Related issues:** `SCRUM-5` (architecture definition; completed). `SCRUM-11` (responsive left sidebar navigation) adds the global app shell around routed views and renames the main view heading to "My projects"; see `.specs/requirements/SCRUM-11-responsive-left-sidebar-navigation.md`.
 - **Future tickets:** project creation form, app settings view (`PyLotProjectsPath` configuration), project edit/delete.
 - **Dependencies approved:** `vue-router` (frontend) and `base64` (Rust) only. Keep `bun.lock`/`Cargo.lock` updated. No icon or test framework addition.
 
@@ -246,5 +246,5 @@ Parsing normalizes `route.query` values (invalid values â†’ defaults, `page
 - GIF/PNG/JPEG thumbnails are base64-encoded over IPC; acceptable for thumbnail sizes, but large files may affect performance (revisit if needed in future).
 - `createWebHistory()` relies on the app being mounted at `/`; only query params change in this ticket.
 - Thumbnail paths must be validated in Rust regardless of frontend input (untrusted boundary).
-- The default template `greet` UI in `App.vue` is replaced by the projects main view; app behavior changes should be checked against `docs/` per `AGENTS.md`.
+- The default template `greet` UI in `App.vue` is replaced by the projects main view; since `SCRUM-11`, `App.vue` renders `AppShell` (persistent left sidebar + right scrolling content column) around `<RouterView />`, and the main view heading is "My projects". App behavior changes should be checked against `docs/` per `AGENTS.md`.
 

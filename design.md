@@ -142,6 +142,16 @@ All components should follow a consistent visual language.
 - Use recognizable icons when they improve usability.
 - Keep navigation visually discreet.
 
+#### Left sidebar navigation pattern
+
+- The application uses a persistent left sidebar for primary navigation. The right-hand content column holds the page header, main content, and footer and scrolls independently, while the sidebar stays full height.
+- Desktop (`>= 768px`, Tailwind `md` breakpoint): the sidebar is expanded by default at 240px (`w-60`). A collapse toggle at the bottom of the sidebar switches to a 64px (`w-16`) icon-only rail. The expanded sidebar shows a compact **PyLot** wordmark at the top; the collapsed rail shows a **"P"** monogram.
+- Mobile (`< 768px`): the sidebar is hidden by default and replaced by a simple full-width top header bar in the right column (`--surface` background, `--border` bottom edge, 56px tall) containing a bordered menu button and the "PyLot" wordmark. The menu button opens the sidebar as a left overlay drawer with a backdrop. The drawer closes via its close button, backdrop click, `Escape`, or selecting a destination, and closes automatically when the viewport reaches desktop width.
+- Sidebar surface: `bg-surface` with a `border-border` right edge. Navigation items use `text-text-secondary` with `hover:bg-surface-secondary hover:text-text-primary`; the active item uses `bg-surface-secondary text-text-primary` plus a subtle `bg-primary` left indicator, an `aria-current="page"` state, and an accessible label/tooltip when collapsed.
+- Navigation icons are monochrome 20px (`h-5 w-5`) Lucide icons bundled offline; icons are decorative (`aria-hidden`) when text or an accessible label is present.
+- Collapsed/expanded and mobile drawer states are in-memory only and reset on each app launch.
+- Focus states use the standard `focus-visible:ring-2 focus-visible:ring-primary/20` pattern; transitions use 150ms–200ms durations.
+
 ### 5.5 Dialogs and Modals
 
 - Dialogs should have clear titles and actions.
